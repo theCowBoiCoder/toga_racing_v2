@@ -39,6 +39,22 @@
         refresh();
     }
 
+    // Some simulators have their own channel and driver role. The server applies the same rule.
+    const simulator = document.querySelector('[data-sets]');
+    if (simulator) {
+        const sets = JSON.parse(simulator.dataset.sets);
+        const apply = () => document.querySelectorAll('[data-set-note]').forEach((note) => {
+            const select = simulator.form.elements[note.dataset.setNote];
+            const value = sets[simulator.value]?.[select.name];
+            if (value) select.value = value;
+            else if (select.disabled) select.value = '';
+            select.disabled = Boolean(value);
+            note.hidden = !value;
+        });
+        simulator.addEventListener('change', apply);
+        apply();
+    }
+
     document.querySelectorAll('form[data-confirm]').forEach((form) => form.addEventListener('submit', (event) => {
         if (!window.confirm(form.dataset.confirm)) event.preventDefault();
     }));

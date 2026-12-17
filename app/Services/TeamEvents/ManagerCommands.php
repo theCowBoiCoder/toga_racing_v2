@@ -59,8 +59,8 @@ class ManagerCommands
             $number('length', 'Race length in minutes', 10080),
             $number('drivers-needed', 'How many drivers the race needs', 100),
             $text('timezone', 'Timezone for the dates. Default '.config('team_events.default_timezone')),
-            $text('channel', 'Where to post the poll', ['choices' => $choices(array_column(config('team_events.channels'), 'label', 'id'))]),
-            $text('audience', 'Limit responses to one driver role', ['choices' => $choices(array_column(config('team_events.driver_roles'), 'label', 'id'))]),
+            $text('channel', 'Where to post the poll, unless the simulator has its own channel', ['choices' => $choices(array_column(config('team_events.channels'), 'label', 'id'))]),
+            $text('audience', 'Limit responses to one driver role, unless the simulator has its own', ['choices' => $choices(array_column(config('team_events.driver_roles'), 'label', 'id'))]),
         ];
         $event = $text('event', 'Start typing the event name', ['required' => true, 'autocomplete' => true]);
         $subcommand = fn (string $name, string $description, array $options = []) => ['type' => 1, 'name' => $name, 'description' => $description, 'options' => $options];
@@ -105,7 +105,8 @@ class ManagerCommands
         return $this->guarded($member, fn () => match ($subcommand) {
             'create' => $this->draftReply($this->events->createDraft(RaceEventData::fromInput($this->input($options, [
                 'timezone' => config('team_events.default_timezone'),
-                'discord_channel_id' => config('team_events.channels.0.id'),
+                // Never another simulator's channel.
+                'discord_channel_id' => collect(config('team_events.channels'))->first(fn (array $channel) => ! in_array(mb_strtolower($channel['label']), array_map(mb_strtolower(...), config('team_events.simulators')), true))['id'] ?? null,
             ])), $member->actor()), 'Draft saved. Nothing has been posted yet.'),
             'edit' => $this->edit($event(), $options, $member),
             'list' => $this->list(),

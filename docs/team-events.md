@@ -6,7 +6,16 @@ Everything is off until it is switched on, and posting to Discord has its own sw
 
 ## Settings
 
-Lists are comma separated `id:label` pairs. The label is what managers see in menus.
+Lists are comma separated `id:label` pairs. The label is what managers see in menus. Put quotes around a value that contains spaces.
+
+**Giving a simulator its own drivers and channel:** use its exact name as the label. Every event for that simulator then goes to that channel and that role, and managers cannot pick another.
+
+```env
+DISCORD_DRIVER_ROLE_IDS="123:iRacing,456:Le Mans Ultimate"
+DISCORD_EVENT_CHANNEL_IDS="789:iRacing,012:Le Mans Ultimate"
+```
+
+For a simulator with no matching label, the manager chooses both.
 
 | Variable | Purpose |
 | --- | --- |
@@ -14,8 +23,8 @@ Lists are comma separated `id:label` pairs. The label is what managers see in me
 | `TEAM_EVENTS_PUBLISHING_ENABLED` | Allows anything to be posted to Discord: polls, updates, reminders. Default `false`. |
 | `DISCORD_GUILD_ID` | The team's Discord server. |
 | `DISCORD_EVENT_MANAGER_ROLE_IDS` | Roles that can manage events. Server administrators are not included automatically. |
-| `DISCORD_DRIVER_ROLE_IDS` | Roles that can respond, for example `123:Esports, 456:Academy`. |
-| `DISCORD_EVENT_CHANNEL_IDS` | Channels a poll may be posted to. The first is the default for slash commands. |
+| `DISCORD_DRIVER_ROLE_IDS` | Roles that can respond, for example `"123:Esports, 456:Academy"`. |
+| `DISCORD_EVENT_CHANNEL_IDS` | Channels a poll may be posted to. Slash commands default to the first one that does not belong to a simulator. |
 | `TEAM_EVENTS_REMINDER_HOURS` | Hours before a deadline to remind drivers automatically. `0` turns this off. |
 | `TEAM_EVENTS_REMIND_PARTIAL` | Also remind drivers who answered only some dates. Default `true`. |
 | `TEAM_EVENTS_THREADS_ENABLED` | Lets managers open a private thread for a confirmed line-up. Default `false`. |
