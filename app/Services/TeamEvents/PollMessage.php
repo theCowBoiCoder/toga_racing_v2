@@ -45,7 +45,7 @@ class PollMessage
                 default => '🏁 ',
             }.self::text($event->name, 180),
             'description' => implode(' · ', $details).($event->isDraft() || $event->acceptsResponses()
-                ? "\n\n".($event->slots->count() > 1 ? 'Choose a date, press' : 'Press').' Available or Maybe, then pick every class you can drive.' : ''),
+                ? "\n\n".($event->slots->count() > 1 ? 'Choose a date, press' : 'Press').' Available or Maybe, then tap every class you can drive.' : ''),
             'color' => self::COLOR,
             'fields' => $fields,
             'footer' => ['text' => self::footer($event)],

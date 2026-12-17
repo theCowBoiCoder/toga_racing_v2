@@ -83,6 +83,26 @@ class Responses
         });
     }
 
+    /**
+     * Adds or removes one class. Adding one means the driver can race, so it also answers
+     * Available unless they already said Available or Maybe.
+     */
+    public function chooseClass(int $eventId, int $slotId, Actor $driver, int $classId, bool $wanted, int $pollVersion, ?int $actedAtMs = null): RaceEventResponse
+    {
+        // Locked first, so two quick taps on different classes both count.
+        return RaceEvent::withLock($eventId, function (RaceEvent $event) use ($slotId, $driver, $classId, $wanted, $pollVersion, $actedAtMs) {
+            $response = $event->responses()->valid()->with('classes')
+                ->where('race_event_slot_id', $slotId)->where('discord_user_id', $driver->discordId)
+                ->where('status', '!=', Availability::Unavailable)->first();
+            $others = array_values(array_diff($response?->classes->modelKeys() ?? [], [$classId]));
+
+            return $this->record(
+                $event->id, $slotId, $driver, $response || ! $wanted ? null : Availability::Available,
+                $wanted ? [...$others, $classId] : $others, $pollVersion, $actedAtMs,
+            );
+        });
+    }
+
     private function refuse(string $message): never
     {
         throw ValidationException::withMessages(['response' => $message]);
