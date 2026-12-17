@@ -4,6 +4,7 @@ use App\Http\Controllers\DiscordAuthController;
 use App\Http\Controllers\DiscordInteractionController;
 use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\GalleryController;
+use App\Http\Controllers\ManageLineUpController;
 use App\Http\Controllers\ManageRaceEventController;
 use App\Http\Controllers\RaceResultController;
 use App\Http\Controllers\StintPlanController;
@@ -40,6 +41,7 @@ Route::middleware('team:member')->prefix('team')->name('team.')->controller(Team
     Route::get('/events', 'index')->name('events');
     Route::get('/events/{event}', 'show')->name('events.show');
     Route::post('/events/{event}', 'respond')->middleware('throttle:20,1')->name('events.respond');
+    Route::post('/events/{event}/place', 'answerPlace')->middleware('throttle:20,1')->name('events.place');
 });
 Route::middleware('team:manager')->prefix('team/manage')->name('team.manage.')->controller(ManageRaceEventController::class)->group(function () {
     Route::get('/', 'index')->name('index');
@@ -58,6 +60,12 @@ Route::middleware('team:manager')->prefix('team/manage')->name('team.manage.')->
         Route::post('/{event}/sync', 'sync')->name('sync');
         Route::post('/{event}/remind', 'remind')->name('remind');
     });
+});
+Route::middleware(['team:manager', 'throttle:60,1'])->prefix('team/manage/{event}')->name('team.manage.')->controller(ManageLineUpController::class)->group(function () {
+    Route::post('/confirm', 'confirm')->name('confirm');
+    Route::post('/entries', 'addEntry')->name('entries.store');
+    Route::delete('/entries/{entry}', 'removeEntry')->whereNumber('entry')->name('entries.destroy');
+    Route::put('/line-up', 'save')->name('line-up');
 });
 Route::get('/results', [RaceResultController::class, 'index'])->name('results');
 Route::post('/results', [RaceResultController::class, 'store'])->middleware('throttle:5,10')->name('results.submit');

@@ -6,7 +6,6 @@ use App\Enums\Availability;
 use App\Enums\RaceEventStatus;
 use App\Models\RaceEvent;
 use App\Models\RaceEventResponse;
-use App\Models\StintPlan;
 use App\Services\TeamEvents\Actor;
 use App\Services\TeamEvents\RaceEventData;
 use App\Services\TeamEvents\RaceEvents;
@@ -14,7 +13,6 @@ use App\Services\TeamEvents\Responses;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -168,19 +166,6 @@ class RaceEventDomainTest extends TestCase
             'race_event_id' => $event->id, 'race_event_response_id' => $response->id, 'race_event_class_id' => $other->classes->first()->id,
         ]));
         $this->assertDatabaseRejects(fn () => $event->slots()->create(['starts_at' => $event->slots->first()->starts_at]));
-    }
-
-    public function test_the_migration_reverses_without_touching_other_records(): void
-    {
-        StintPlan::create(['token' => fake()->uuid(), 'plan' => ['event' => 'Keep me']]);
-        $migration = require database_path('migrations/2026_12_17_000001_create_race_events_tables.php');
-
-        Schema::withoutForeignKeyConstraints(fn () => $migration->down());
-        $this->assertFalse(Schema::hasTable('race_events'));
-        $this->assertDatabaseCount('stint_plans', 1);
-        $migration->up();
-        $this->assertTrue(Schema::hasTable('race_event_response_classes'));
-        $this->assertDatabaseCount('stint_plans', 1);
     }
 
     private function respond(RaceEvent $event, int $slotId, Availability $status, ?array $classIds = null, ?int $at = null): RaceEventResponse

@@ -11,6 +11,11 @@
     <section class="team-card">
         <h2>{{ $event->formatLocal($item->slot->starts_at) }} @if($best->has($item->slot->id))<span class="team-badge team-badge-open">{{ $best->count() > 1 ? 'Tied best' : 'Best attended' }}</span>@endif</h2>
         <p>@foreach($event->classes as $class)<span class="team-count"><b>{{ $class->name }}</b> {{ $item->classCount($class->id, Availability::Available) }} available, {{ $item->classCount($class->id, Availability::Maybe) }} maybe</span>@endforeach</p>
+        @if($event->confirmed_slot_id === $item->slot->id)
+            <p><b>This date is confirmed.</b></p>
+        @elseif(! $event->isCancelled() && ! $item->slot->hasStarted())
+            <form method="post" action="{{ route('team.manage.confirm', $event) }}" data-confirm="Confirm this date?{{ $event->isOpen() ? ' This also closes the poll.' : '' }}">@csrf<input type="hidden" name="slot_id" value="{{ $item->slot->id }}"><button class="button ghost" type="submit">Confirm this date</button></form>
+        @endif
         <div class="team-columns">
             @foreach(Availability::cases() as $status)
                 <div>

@@ -7,6 +7,7 @@ use App\Enums\RaceEventStatus;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
@@ -29,6 +30,8 @@ class RaceEvent extends Model
             'cancelled_at' => 'immutable_datetime',
             'duration_minutes' => 'integer',
             'required_drivers' => 'integer',
+            'confirmed_at' => 'immutable_datetime',
+            'line_up_version' => 'integer',
             'poll_version' => 'integer',
             'content_version' => 'integer',
             'synced_version' => 'integer',
@@ -62,6 +65,21 @@ class RaceEvent extends Model
     public function responses(): HasMany
     {
         return $this->hasMany(RaceEventResponse::class);
+    }
+
+    public function confirmedSlot(): BelongsTo
+    {
+        return $this->belongsTo(RaceEventSlot::class, 'confirmed_slot_id');
+    }
+
+    public function entries(): HasMany
+    {
+        return $this->hasMany(RaceEventEntry::class)->orderBy('id');
+    }
+
+    public function selections(): HasMany
+    {
+        return $this->hasMany(RaceEventSelection::class)->orderBy('race_event_entry_id')->orderBy('role')->orderBy('discord_name');
     }
 
     public function audits(): HasMany

@@ -20,7 +20,8 @@ class PollMessage
             $details[] = self::duration($event->duration_minutes);
         }
 
-        $fields = $event->slots->values()->map(fn ($slot, int $index) => [
+        $confirmed = $event->confirmedSlot;
+        $fields = $confirmed ? [['name' => 'Confirmed date', 'value' => $this->when($confirmed->starts_at)]] : $event->slots->values()->map(fn ($slot, int $index) => [
             'name' => $event->slots->count() > 1 ? 'Option '.($index + 1) : 'Date and time',
             'value' => $this->when($slot->starts_at).($summary ? "\n".$this->totals($event, $summary->slots[$slot->id]) : ''),
         ])->all();
@@ -28,13 +29,13 @@ class PollMessage
         if ($event->required_drivers) {
             $fields[] = ['name' => 'Drivers needed', 'value' => (string) $event->required_drivers, 'inline' => true];
         }
-        if ($event->response_deadline_at) {
+        if ($event->response_deadline_at && ! $confirmed) {
             $fields[] = ['name' => 'Respond by', 'value' => $this->when($event->response_deadline_at), 'inline' => true];
         }
 
         return [
             'title' => match ($event->status) {
-                RaceEventStatus::Closed => '🔒 Closed: ',
+                RaceEventStatus::Closed => $confirmed ? '✅ Confirmed: ' : '🔒 Closed: ',
                 RaceEventStatus::Cancelled => '🚫 Cancelled: ',
                 default => '🏁 ',
             }.self::text($event->name, 180),

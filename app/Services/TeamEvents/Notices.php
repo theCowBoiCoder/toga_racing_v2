@@ -107,6 +107,9 @@ class Notices
         return match ($notice->kind) {
             'changed' => $notice->event->acceptsResponses(),
             'reminder' => $notice->event->acceptsResponses() && $notice->event->isWaitingFor($notice->discord_user_id),
+            // Only a driver's latest place is worth sending.
+            'selection' => ! $notice->event->isCancelled() && $notice->event->notices()->where('kind', 'selection')
+                ->where('discord_user_id', $notice->discord_user_id)->where('id', '>', $notice->id)->doesntExist(),
             default => true,
         };
     }

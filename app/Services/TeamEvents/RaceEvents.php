@@ -81,7 +81,8 @@ class RaceEvents
             $this->audit($event, 'cancelled', $actor);
             $this->sync->queue($event);
 
-            $expecting = $event->responses()->valid()->where('status', '!=', Availability::Unavailable->value)->distinct()->pluck('discord_user_id');
+            $expecting = $event->responses()->valid()->where('status', '!=', Availability::Unavailable->value)->pluck('discord_user_id')
+                ->merge($event->selections()->active()->pluck('discord_user_id'))->unique();
             foreach ($expecting as $driverId) {
                 $this->notices->queue($event, 'cancelled', 'once', $driverId, '**'.PollMessage::text($event->name, 180).'** has been cancelled.');
             }

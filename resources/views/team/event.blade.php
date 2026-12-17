@@ -18,6 +18,8 @@
         <p class="team-notice">Respond by @include('team.time', ['at' => $event->response_deadline_at]).</p>
     @endif
 
+    @if($selection) @include('team.selection') @endif
+
     <form method="post" action="{{ route('team.events.respond', $event) }}">
         @csrf
         <input type="hidden" name="poll_version" value="{{ $event->poll_version }}">

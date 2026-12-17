@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Availability;
 use App\Enums\RaceEventStatus;
 use App\Models\RaceEvent;
+use App\Services\TeamEvents\LineUps;
 use App\Services\TeamEvents\Responses;
 use App\Services\TeamEvents\TeamMember;
 use Illuminate\Http\RedirectResponse;
@@ -38,7 +39,13 @@ class TeamEventController extends Controller
         abort_if($event->isDraft(), 404);
         abort_unless($member->canRespondTo($event) || $member->isManager(), 403, 'This event is for drivers with a different team role.');
 
+        $lineUp = $event->selections()->active()->with('entry.raceClass')->get();
+        $selection = $lineUp->firstWhere('discord_user_id', $member->discordId);
+
         return view('team.event', [
+            'selection' => $selection,
+            // Only people in the line-up see it here. Managers use the management page.
+            'lineUp' => $selection ? $lineUp : collect(),
             'event' => $event->load('slots', 'classes'),
             'canRespond' => $member->canRespondTo($event),
             'answers' => $event->responses()->valid()->with('classes')->where('discord_user_id', $member->discordId)->get()->keyBy('race_event_slot_id'),
@@ -74,6 +81,14 @@ class TeamEventController extends Controller
         });
 
         return redirect()->route('team.events.show', $event)->with('team_status', 'Your availability is saved. You can change it until the poll closes.');
+    }
+
+    public function answerPlace(Request $request, RaceEvent $event, LineUps $lineUps): RedirectResponse
+    {
+        $accepts = $request->validate(['answer' => ['required', Rule::in(['accept', 'withdraw'])]])['answer'] === 'accept';
+        $lineUps->answer($event, $this->member($request), $accepts);
+
+        return redirect()->route('team.events.show', $event)->with('team_status', $accepts ? 'Your place is confirmed.' : 'You have withdrawn. The event manager has been told.');
     }
 
     private function member(Request $request): TeamMember

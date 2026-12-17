@@ -121,3 +121,11 @@
 .team-choice input:checked + span { background: #ededed; color: #100e0e; }
 .team-choice input:checked + span::before { content: "✓"; margin-right: 8px; }
 .team-choice input:focus-visible + span { outline: 3px solid #ededed; outline-offset: 3px; }
+.team-hidden { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+.team-entry { align-items: center; display: flex; gap: 16px; justify-content: space-between; max-width: 620px; }
+.team-entry form { margin: 0; }
+.enquiry-form .team-line-up { border: 0; display: grid; gap: 0; margin: 0; padding: 0; }
+.team-person { align-items: end; border-top: 1px solid rgb(237 237 237 / 16%); display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); padding: 16px 0; }
+.team-person small { color: #c9c3da; display: block; line-height: 1.6; }
+.team-line-up > .button { justify-self: start; margin-top: 18px; }
+@media (max-width: 850px) { .team-person { grid-template-columns: minmax(0, 1fr); } }
