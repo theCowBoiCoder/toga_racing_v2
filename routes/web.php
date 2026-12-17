@@ -28,10 +28,14 @@ $articles = fn () => collect([
 Route::get('/', fn (InstagramFeed $instagram) => view('site', ['page' => 'home', 'drivers' => $drivers(), 'articles' => $articles(), 'instagramPosts' => $instagram->posts()]))->name('home');
 Route::get('/join', fn () => view('site', ['page' => 'join']))->name('join');
 Route::post('/join', [EnquiryController::class, 'driver'])->middleware('throttle:5,10')->name('join.submit');
-Route::post('/discord/interactions', DiscordInteractionController::class)->middleware('throttle:60,1')->name('discord.interactions');
+Route::post('/discord/interactions', DiscordInteractionController::class)->middleware('throttle:600,1')->name('discord.interactions');
 Route::get('/auth/discord', [DiscordAuthController::class, 'redirect'])->middleware('throttle:20,1')->name('discord.login');
 Route::get('/auth/discord/callback', [DiscordAuthController::class, 'callback'])->middleware('throttle:20,1')->name('discord.callback');
 Route::post('/auth/discord/logout', [DiscordAuthController::class, 'logout'])->name('discord.logout');
+Route::view('/team/sign-in', 'team.sign-in')->name('team.sign-in');
+Route::middleware('team:member')->prefix('team')->name('team.')->group(function () {
+    Route::view('/events', 'team.events')->name('events');
+});
 Route::get('/results', [RaceResultController::class, 'index'])->name('results');
 Route::post('/results', [RaceResultController::class, 'store'])->middleware('throttle:5,10')->name('results.submit');
 Route::delete('/results/{raceResult}', [RaceResultController::class, 'destroy'])->middleware('throttle:20,1')->name('results.destroy');

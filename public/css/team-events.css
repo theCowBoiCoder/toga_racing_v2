@@ -1,0 +1,52 @@
+.team-page .header nav form { margin: 0; }
+.team-sign-out button {
+    background: none;
+    border: 1px solid rgb(237 237 237 / 35%);
+    border-radius: 3px;
+    color: #ededed;
+    cursor: pointer;
+    font: 800 11px Montserrat, Arial, sans-serif;
+    letter-spacing: .12em;
+    min-height: 44px;
+    padding: 0 16px;
+    text-transform: uppercase;
+}
+.team-hero {
+    background: linear-gradient(120deg, #1a0b4c, #100e0e 85%);
+    padding: 150px max(5vw, 28px) 56px;
+}
+.team-hero h1 {
+    font-size: clamp(38px, 6vw, 84px);
+    font-weight: 900;
+    letter-spacing: -.05em;
+    line-height: .95;
+    margin: 16px 0;
+    overflow-wrap: anywhere;
+    text-transform: uppercase;
+}
+.team-hero h1 em { color: #ededed; font-style: normal; opacity: .72; }
+.team-hero p { color: #c9c3da; line-height: 1.7; margin: 0; max-width: 650px; }
+.team-shell { margin: 0 auto; max-width: 1380px; padding: 48px max(5vw, 28px) 96px; }
+.team-notice {
+    border: 1px solid #4ade80;
+    border-radius: 8px;
+    margin: 0 0 24px;
+    padding: 16px 20px;
+}
+.team-card {
+    background: #26145c59;
+    border: 1px solid rgb(237 237 237 / 16%);
+    border-radius: 8px;
+    margin-bottom: 18px;
+    padding: 28px;
+}
+.team-card-narrow { max-width: 620px; }
+.team-card h2 { font-size: 22px; font-weight: 900; letter-spacing: -.02em; margin: 0 0 12px; }
+.team-card h3 { font-size: 15px; font-weight: 800; margin: 22px 0 8px; }
+.team-card p { color: #c9c3da; line-height: 1.7; }
+.team-page a:focus-visible,
+.team-page button:focus-visible,
+.team-page input:focus-visible,
+.team-page select:focus-visible,
+.team-page textarea:focus-visible,
+.team-page summary:focus-visible { outline: 3px solid #ededed; outline-offset: 3px; }

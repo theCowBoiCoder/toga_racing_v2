@@ -16,8 +16,7 @@ class DiscordAuthController extends Controller
         $returnRoute = $this->returnRouteName((string) $request->query('return', 'results'));
 
         if (! config('services.discord.client_id') || ! config('services.discord.client_secret')) {
-            return redirect($this->returnUrl($returnRoute))
-                ->withErrors(['discord_auth' => 'Discord sign-in has not been configured yet.']);
+            return $this->failed('Discord sign-in has not been configured yet.', $returnRoute);
         }
 
         $state = Str::random(64);
@@ -74,7 +73,11 @@ class DiscordAuthController extends Controller
                 'display_name' => (string) (($discordUser['global_name'] ?? null) ?: $discordUser['username']),
             ]);
 
-            return redirect($this->returnUrl($returnRoute))
+            $destination = $returnRoute === 'team'
+                ? url($request->session()->pull('team_return_path', route('team.events', absolute: false)))
+                : $this->returnUrl($returnRoute);
+
+            return redirect($destination)
                 ->with('discord_auth_success', 'Signed in with Discord.');
         } catch (Throwable $exception) {
             Log::warning('Discord OAuth sign-in failed.', ['error' => $exception->getMessage()]);
@@ -103,11 +106,15 @@ class DiscordAuthController extends Controller
 
     private function returnRouteName(string $route): string
     {
-        return in_array($route, ['gallery', 'results'], true) ? $route : 'results';
+        return in_array($route, ['gallery', 'results', 'team'], true) ? $route : 'results';
     }
 
     private function returnUrl(string $route): string
     {
-        return $route === 'gallery' ? route('gallery') : route('results').'#submit-result';
+        return match ($route) {
+            'gallery' => route('gallery'),
+            'team' => route('team.sign-in'),
+            default => route('results').'#submit-result',
+        };
     }
 }
