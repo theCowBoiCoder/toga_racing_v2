@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\RaceEvent;
 use App\Services\TeamEvents\PollMessage;
+use App\Services\TeamEvents\PollPublisher;
 use App\Services\TeamEvents\RaceEventData;
 use App\Services\TeamEvents\RaceEvents;
 use App\Services\TeamEvents\TeamMember;
@@ -45,8 +46,12 @@ class ManageRaceEventController extends Controller
         return view('team.manage.show', ['event' => $event, 'embed' => $message->embed($event)]);
     }
 
-    public function edit(RaceEvent $event): View
+    public function edit(RaceEvent $event): View|RedirectResponse
     {
+        if (! $event->isEditable()) {
+            return redirect()->route('team.manage.show', $event);
+        }
+
         return $this->form($event, RaceEventData::toInput($event));
     }
 
@@ -55,6 +60,27 @@ class ManageRaceEventController extends Controller
         $this->events->update($event, $this->data($request), $this->member($request)->actor());
 
         return redirect()->route('team.manage.show', $event)->with('team_status', 'Event saved.');
+    }
+
+    public function publish(RaceEvent $event, PollPublisher $publisher): RedirectResponse
+    {
+        $publisher->request($event);
+
+        return redirect()->route('team.manage.show', $event)->with('team_status', 'Publishing to Discord.');
+    }
+
+    public function confirmPosted(Request $request, RaceEvent $event, PollPublisher $publisher): RedirectResponse
+    {
+        $publisher->confirmPosted($event, $request->validate(['message' => ['required', 'string', 'max:200']])['message']);
+
+        return redirect()->route('team.manage.show', $event)->with('team_status', 'Message linked. The poll is open.');
+    }
+
+    public function confirmNotPosted(RaceEvent $event, PollPublisher $publisher): RedirectResponse
+    {
+        $publisher->confirmNotPosted($event);
+
+        return redirect()->route('team.manage.show', $event)->with('team_status', 'You can publish this event again.');
     }
 
     private function form(RaceEvent $event, array $input): View

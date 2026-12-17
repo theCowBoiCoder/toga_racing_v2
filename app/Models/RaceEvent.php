@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\PublishState;
 use App\Enums\RaceEventStatus;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class RaceEvent extends Model
 {
@@ -20,6 +22,7 @@ class RaceEvent extends Model
     {
         return [
             'status' => RaceEventStatus::class,
+            'publish_state' => PublishState::class,
             'response_deadline_at' => 'immutable_datetime',
             'opened_at' => 'immutable_datetime',
             'closed_at' => 'immutable_datetime',
@@ -28,6 +31,20 @@ class RaceEvent extends Model
             'required_drivers' => 'integer',
             'poll_version' => 'integer',
         ];
+    }
+
+    /**
+     * Runs $callback in a transaction with the event row locked. Votes and every lifecycle
+     * change go through this, so they cannot interleave.
+     *
+     * @template T
+     *
+     * @param  callable(self): T  $callback
+     * @return T
+     */
+    public static function withLock(int $id, callable $callback): mixed
+    {
+        return DB::transaction(fn () => $callback(self::query()->lockForUpdate()->findOrFail($id)));
     }
 
     public function slots(): HasMany
@@ -58,6 +75,12 @@ class RaceEvent extends Model
     public function isCancelled(): bool
     {
         return $this->status === RaceEventStatus::Cancelled;
+    }
+
+    /** A draft can change only while no Discord message might already show its old details. */
+    public function isEditable(): bool
+    {
+        return $this->isDraft() && ! $this->publish_state?->isInFlight();
     }
 
     public function deadlineHasPassed(): bool

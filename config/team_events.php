@@ -12,6 +12,12 @@ return [
     // Off by default: every team page, command and poll control is unavailable until this is on.
     'enabled' => (bool) env('TEAM_EVENTS_ENABLED', false),
 
+    // A second switch for anything posted to Discord, so drafts can be tried without reaching drivers.
+    'publishing_enabled' => (bool) env('TEAM_EVENTS_PUBLISHING_ENABLED', false),
+
+    // Jobs run on the "discord" queue of this connection.
+    'queue_connection' => env('TEAM_EVENTS_QUEUE_CONNECTION', 'database'),
+
     // Discord server and roles. Anything missing means nobody has access.
     'guild_id' => (string) env('DISCORD_GUILD_ID', ''),
     'manager_roles' => $ids('DISCORD_EVENT_MANAGER_ROLE_IDS'),

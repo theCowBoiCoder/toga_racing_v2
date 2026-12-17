@@ -44,6 +44,11 @@ Route::middleware('team:manager')->prefix('team/manage')->name('team.manage.')->
     Route::get('/{event}', 'show')->name('show');
     Route::get('/{event}/edit', 'edit')->name('edit');
     Route::put('/{event}', 'update')->middleware('throttle:20,1')->name('update');
+    Route::middleware('throttle:20,1')->group(function () {
+        Route::post('/{event}/publish', 'publish')->name('publish');
+        Route::post('/{event}/publish/posted', 'confirmPosted')->name('publish.posted');
+        Route::post('/{event}/publish/not-posted', 'confirmNotPosted')->name('publish.not-posted');
+    });
 });
 Route::get('/results', [RaceResultController::class, 'index'])->name('results');
 Route::post('/results', [RaceResultController::class, 'store'])->middleware('throttle:5,10')->name('results.submit');

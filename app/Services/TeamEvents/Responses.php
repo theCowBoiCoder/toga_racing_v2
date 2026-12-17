@@ -5,7 +5,6 @@ namespace App\Services\TeamEvents;
 use App\Enums\Availability;
 use App\Models\RaceEvent;
 use App\Models\RaceEventResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /** The only writer of driver responses, shared by Discord and the website. */
@@ -27,8 +26,7 @@ class Responses
     ): RaceEventResponse {
         $actedAtMs ??= (int) now()->getTimestampMs();
 
-        return DB::transaction(function () use ($eventId, $slotId, $driver, $status, $classIds, $pollVersion, $actedAtMs) {
-            $event = RaceEvent::query()->lockForUpdate()->findOrFail($eventId);
+        return RaceEvent::withLock($eventId, function (RaceEvent $event) use ($slotId, $driver, $status, $classIds, $pollVersion, $actedAtMs) {
             if (! $event->acceptsResponses()) {
                 $this->refuse('This poll is closed, so your response was not changed.');
             }

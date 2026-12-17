@@ -89,3 +89,7 @@
     .team-row > p { text-align: left; }
     .team-card { padding: 20px; }
 }
+.team-warning { border-color: #ededed; }
+.team-error { border-left: 3px solid #ededed; padding-left: 14px; }
+.enquiry-form.team-inline { align-items: end; display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
+.team-inline label { flex: 1 1 280px; }

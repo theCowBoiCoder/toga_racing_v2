@@ -29,21 +29,13 @@ class RaceEvents
     public function update(RaceEvent $event, RaceEventData $data, Actor $actor): RaceEvent
     {
         return $this->locked($event, function (RaceEvent $event) use ($data) {
-            if (! $event->isDraft()) {
-                $this->refuse('Only a draft can be edited.');
+            if (! $event->isEditable()) {
+                $this->refuse($event->isDraft() ? 'This event is being published. Wait for that to finish before editing it.' : 'Only a draft can be edited.');
             }
 
             $event->update($data->attributes);
             $this->syncSlots($event, $data);
             $this->syncClasses($event, $data);
-        });
-    }
-
-    public function open(RaceEvent $event): RaceEvent
-    {
-        return $this->locked($event, function (RaceEvent $event) {
-            $this->assertCanOpen($event);
-            $event->update(['status' => RaceEventStatus::Open, 'opened_at' => now()]);
         });
     }
 
@@ -60,6 +52,9 @@ class RaceEvents
     public function cancel(RaceEvent $event): RaceEvent
     {
         return $this->locked($event, function (RaceEvent $event) {
+            if ($event->isDraft() && ! $event->isEditable()) {
+                $this->refuse('This event is being published. Wait for that to finish before cancelling it.');
+            }
             if ($event->isCancelled()) {
                 $this->refuse('This event is already cancelled.');
             }
@@ -67,18 +62,16 @@ class RaceEvents
         });
     }
 
-    /** Runs $change with the event row locked, so votes and lifecycle changes cannot interleave. */
     private function locked(RaceEvent $event, callable $change): RaceEvent
     {
-        return DB::transaction(function () use ($event, $change) {
-            $fresh = RaceEvent::query()->lockForUpdate()->findOrFail($event->id);
-            $change($fresh);
+        return RaceEvent::withLock($event->id, function (RaceEvent $event) use ($change) {
+            $change($event);
 
-            return $fresh->refresh();
+            return $event->refresh();
         });
     }
 
-    private function assertCanOpen(RaceEvent $event): void
+    public function assertCanOpen(RaceEvent $event): void
     {
         if (! $event->isDraft()) {
             $this->refuse('Only a draft can be published.');

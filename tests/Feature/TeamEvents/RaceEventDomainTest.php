@@ -88,18 +88,18 @@ class RaceEventDomainTest extends TestCase
         $this->assertEquals($data, RaceEventData::fromInput(RaceEventData::toInput($event)));
     }
 
-    public function test_only_a_future_draft_can_open(): void
+    public function test_only_a_future_draft_can_be_published(): void
     {
         $events = app(RaceEvents::class);
         $event = $events->createDraft(RaceEventData::fromInput($this->input()), $this->manager);
 
         $this->travelTo('2026-10-20 19:00:00');
-        $this->assertRefused(fn () => $events->open($event), 'deadline has already passed');
+        $this->assertRefused(fn () => $events->assertCanOpen($event), 'deadline has already passed');
         $this->travelTo('2026-10-24 18:00:00');
-        $this->assertRefused(fn () => $events->open($event), 'must be in the future');
+        $this->assertRefused(fn () => $events->assertCanOpen($event), 'must be in the future');
         $this->travelTo('2026-10-01 12:00:00');
-        $this->assertSame(RaceEventStatus::Open, $events->open($event)->status);
-        $this->assertRefused(fn () => $events->open($event), 'Only a draft');
+        $events->assertCanOpen($event);
+        $this->assertRefused(fn () => $events->assertCanOpen(RaceEvent::factory()->open()->create()), 'Only a draft');
     }
 
     public function test_a_driver_has_one_response_per_slot_with_several_classes(): void

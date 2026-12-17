@@ -48,6 +48,8 @@ abstract class TeamEventsTestCase extends TestCase
         config()->set('services.discord.client_id', '555');
         config()->set('services.discord.client_secret', 'secret');
         config()->set('team_events.enabled', true);
+        config()->set('team_events.publishing_enabled', true);
+        config()->set('team_events.queue_connection', 'sync');
         config()->set('team_events.guild_id', self::GUILD);
         config()->set('team_events.manager_roles', [['id' => self::MANAGER_ROLE, 'label' => 'Managers']]);
         config()->set('team_events.channels', [['id' => '600', 'label' => 'Race polls']]);

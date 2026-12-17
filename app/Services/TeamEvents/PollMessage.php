@@ -2,6 +2,7 @@
 
 namespace App\Services\TeamEvents;
 
+use App\Enums\Availability;
 use App\Models\RaceEvent;
 use Carbon\CarbonInterface;
 
@@ -39,6 +40,68 @@ class PollMessage
         ];
     }
 
+    /** @return array<string, mixed> the request body that creates the poll message */
+    public function toPublish(RaceEvent $event): array
+    {
+        $roles = $event->audience_role_id ? [$event->audience_role_id] : array_column(config('team_events.driver_roles'), 'id');
+
+        return [
+            'content' => implode(' ', array_map(fn (string $role) => "<@&{$role}>", $roles)),
+            'allowed_mentions' => ['parse' => [], 'roles' => $roles],
+            'embeds' => [$this->embed($event)],
+            'components' => $this->components($event),
+            // Discord returns the original message if the same nonce is sent again within a few minutes.
+            'nonce' => "race-event-{$event->id}",
+            'enforce_nonce' => true,
+        ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function components(RaceEvent $event): array
+    {
+        $key = "{$event->id}:{$event->poll_version}";
+        $answers = $event->slots->count() === 1
+            ? array_map(fn (Availability $status) => [
+                'type' => 2,
+                'style' => self::buttonStyle($status),
+                'label' => $status->label(),
+                'custom_id' => "race:answer:{$key}:{$event->slots->first()->id}:{$status->value}",
+            ], Availability::cases())
+            : [self::slotSelect($event, "race:slot:{$key}", 'Choose a date to respond')];
+
+        return [
+            ['type' => 1, 'components' => $answers],
+            ['type' => 1, 'components' => [
+                ['type' => 2, 'style' => 2, 'label' => 'My responses', 'custom_id' => "race:mine:{$key}"],
+            ]],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function slotSelect(RaceEvent $event, string $customId, string $placeholder, ?int $selected = null): array
+    {
+        return [
+            'type' => 3,
+            'custom_id' => $customId,
+            'placeholder' => $placeholder,
+            'options' => $event->slots->values()->map(fn ($slot, int $index) => [
+                'label' => $event->formatLocal($slot->starts_at),
+                'description' => 'Option '.($index + 1),
+                'value' => (string) $slot->id,
+                'default' => $slot->id === $selected,
+            ])->all(),
+        ];
+    }
+
+    public static function buttonStyle(Availability $status): int
+    {
+        return match ($status) {
+            Availability::Available => 3,
+            Availability::Maybe => 1,
+            Availability::Unavailable => 4,
+        };
+    }
+
     /** Identifies our own message for an event when a publish has to be reconciled by hand. */
     public static function footer(RaceEvent $event): string
     {
@@ -59,8 +122,9 @@ class PollMessage
     /** User text is shown literally: no markdown, links or mentions. */
     private function text(string $value, int $limit = 250): string
     {
-        $value = mb_substr(trim($value), 0, $limit);
+        $escaped = preg_replace(['/([\\\\*_~`|>\[\]#])/', '/@/'], ['\\\\$1', "@\u{200B}"], trim($value));
 
-        return preg_replace(['/([\\\\*_~`|>\[\]#])/', '/@/'], ['\\\\$1', "@\u{200B}"], $value);
+        // Never cut an escape sequence in half.
+        return preg_replace('/(?<!\\\\)((?:\\\\\\\\)*)\\\\$/', '$1', mb_substr($escaped, 0, $limit));
     }
 }
