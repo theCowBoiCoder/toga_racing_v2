@@ -55,6 +55,16 @@
         apply();
     }
 
+    // Picking a class means the driver can race. "Unavailable" has no classes.
+    document.querySelectorAll('.team-answer').forEach((answer) => answer.addEventListener('change', ({ target }) => {
+        const chosen = answer.querySelector('[type=radio]:checked')?.value;
+        if (target.type === 'checkbox' && target.checked && (!chosen || chosen === 'unavailable')) {
+            answer.querySelector('[value=available]').checked = true;
+        } else if (target.type === 'radio' && chosen === 'unavailable') {
+            answer.querySelectorAll('[type=checkbox]').forEach((box) => { box.checked = false; });
+        }
+    }));
+
     document.querySelectorAll('form[data-confirm]').forEach((form) => form.addEventListener('submit', (event) => {
         if (!window.confirm(form.dataset.confirm)) event.preventDefault();
     }));

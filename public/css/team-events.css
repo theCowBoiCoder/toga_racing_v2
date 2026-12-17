@@ -102,7 +102,12 @@
 .team-columns small, .team-muted { color: #c9c3da; }
 .team-count { display: inline-block; margin-right: 22px; }
 .team-count b { color: #ededed; }
+.team-who { margin-top: 28px; }
+.team-who h3 { border-top: 1px solid rgb(237 237 237 / 16%); margin: 20px 0 12px; padding-top: 20px; }
+.team-who h4 { font-size: 14px; margin: 0 0 6px; }
+.team-who .team-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 850px) { .team-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .team-who .team-columns { gap: 14px; grid-template-columns: minmax(0, 1fr); } }
 .team-log { line-height: 1.8; list-style: none; margin: 0; overflow-wrap: anywhere; padding: 0; }
 .team-log small { color: #c9c3da; }
 .team-answer { min-width: 0; }

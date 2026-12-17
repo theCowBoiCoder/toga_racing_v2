@@ -58,7 +58,7 @@ class DriverPoll
         }
 
         $panel = $this->panel($event, $member, $slot ?? ($event->slots->count() === 1 ? $event->slots->first() : null));
-        $content = trim(($notice ? "**{$notice}**\n\n" : '').$this->overview($event, $member));
+        $content = trim(($notice ? "**{$notice}**\n\n" : '').$this->overview($event, $member).$this->nextStep($event, $member, $slot ?? null));
 
         return in_array($action, self::IN_PANEL, true)
             ? InteractionReply::update($content, ['components' => $panel])
@@ -108,6 +108,21 @@ class DriverPoll
         return '**'.PollMessage::text($event->name, 180)."**\n".$lines->implode("\n");
     }
 
+    /** The class menu only appears after an answer, so say so. */
+    private function nextStep(RaceEvent $event, TeamMember $member, ?RaceEventSlot $slot): string
+    {
+        $slot ??= $event->slots->count() === 1 ? $event->slots->first() : null;
+        $response = $slot ? $this->ownResponses($event, $member)->get($slot->id) : null;
+        $step = match (true) {
+            $slot === null => 'Choose a date below.',
+            $response === null => 'Press **Available** or **Maybe** below. A menu to pick your classes then appears.',
+            $response->status !== Availability::Unavailable && $response->classes->isEmpty() => 'Now pick every class you can drive from the menu below.',
+            default => null,
+        };
+
+        return $step ? "\n\n👉 {$step}" : '';
+    }
+
     /** @return list<array<string, mixed>> */
     private function panel(RaceEvent $event, TeamMember $member, ?RaceEventSlot $slot): array
     {
@@ -130,7 +145,7 @@ class DriverPoll
                 $rows[] = [[
                     'type' => 3,
                     'custom_id' => "race:classes:{$key}:{$slot->id}",
-                    'placeholder' => 'Preferred classes (optional)',
+                    'placeholder' => 'Pick every class you can drive (optional)',
                     'min_values' => 0,
                     'max_values' => $event->classes->count(),
                     'options' => $event->classes->map(fn ($class) => [

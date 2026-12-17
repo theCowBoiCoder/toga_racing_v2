@@ -95,6 +95,12 @@ The participation page keeps three facts apart: what a driver answered, whether 
 
 Only managers can see or export it. The CSV leaves out Discord IDs and override reasons, and each export is logged.
 
+## Who sees names
+
+The poll in Discord and the event page list who answered Available, Maybe or Unavailable for each date, with the classes they picked. Anyone who can see the poll's channel can read those names. Long lists in Discord end with "+3 more"; the event page always shows everyone.
+
+Only managers see who has not answered. The line-up is shown only to managers and the drivers in it.
+
 ## Turning it off
 
 Set `TEAM_EVENTS_PUBLISHING_ENABLED=false` to stop all posting but keep the pages, or `TEAM_EVENTS_ENABLED=false` to switch the whole feature off. Saved data is kept and existing features are unaffected. Polls already in Discord stay visible, but their controls reply that they are unavailable.

@@ -96,7 +96,7 @@ class LineUpTest extends TeamEventsTestCase
         $url = route('team.events.show', $this->event);
 
         $this->signedInAs('2000')->get($url)->assertOk()->assertSee('You are in the line-up')->assertSee('Confirm my place');
-        $this->signedInAs('2002')->get($url)->assertOk()->assertDontSee('line-up')->assertDontSee('Member 2000');
+        $this->signedInAs('2002')->get($url)->assertOk()->assertDontSee('line-up')->assertDontSee('Driver in');
         $this->signedInAs('2000')->put(route('team.manage.line-up', $this->event), [])->assertForbidden();
         $this->discord = fn ($request) => str_contains($request->url(), 'users/@me/channels') ? Http::response(['message' => 'No DMs'], 403) : null;
         $this->save(['2000' => ['']], version: 2);

@@ -33,12 +33,13 @@
             <fieldset class="team-card team-answer" @disabled($locked)>
                 <legend>@include('team.time', ['at' => $slot->starts_at])</legend>
                 @unless($answer)<p>You have not answered this date yet.</p>@endunless
-                <div class="team-choices">
+                <p id="answer-{{ $slot->id }}"><b>1.</b> Can you race?</p>
+                <div class="team-choices" role="group" aria-labelledby="answer-{{ $slot->id }}">
                     @foreach(\App\Enums\Availability::cases() as $status)
                         <label class="team-choice"><input type="radio" name="answers[{{ $slot->id }}][status]" value="{{ $status->value }}" @checked($chosen === $status->value)><span>{{ $status->label() }}</span></label>
                     @endforeach
                 </div>
-                <p id="classes-{{ $slot->id }}">Preferred classes, if you can race</p>
+                <p id="classes-{{ $slot->id }}"><b>2.</b> If so, pick every class you can drive</p>
                 <div class="team-choices" role="group" aria-labelledby="classes-{{ $slot->id }}">
                     @foreach($event->classes as $class)
                         <label class="team-choice"><input type="checkbox" name="answers[{{ $slot->id }}][classes][]" value="{{ $class->id }}" @checked(in_array($class->id, array_map(intval(...), $classes), true))><span>{{ $class->name }}</span></label>
@@ -48,4 +49,20 @@
         @endforeach
         @if($open)<button class="button" type="submit">Save my availability</button>@endif
     </form>
+
+    <section class="team-card team-who" aria-labelledby="who-heading">
+        <h2 id="who-heading">Who can race</h2>
+        <p>Every driver who can open this event sees these answers. Being available does not mean a driver has been chosen.</p>
+        @foreach($summary->slots as $item)
+            <h3>@include('team.time', ['at' => $item->slot->starts_at])@if($event->confirmed_slot_id === $item->slot->id) <span class="team-badge team-badge-open">Confirmed</span>@endif</h3>
+            <div class="team-columns">
+                @foreach(\App\Enums\Availability::cases() as $status)
+                    <div>
+                        <h4>{{ $status->emoji() }} {{ $status->label() }} ({{ $item->count($status) }})</h4>
+                        <ul>@forelse($item->with($status) as $response)<li>{{ $response->discord_name }}@if($response->classes->isNotEmpty()) <small>{{ $response->classes->pluck('name')->implode(', ') }}</small>@endif</li>@empty<li class="team-muted">None</li>@endforelse</ul>
+                    </div>
+                @endforeach
+            </div>
+        @endforeach
+    </section>
 @endsection

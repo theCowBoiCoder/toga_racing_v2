@@ -36,14 +36,35 @@ class DriverPagesTest extends TeamEventsTestCase
         $this->signedInAs(self::DRIVER)->get(route('team.events'))->assertOk()->assertSee('1 of 2');
     }
 
-    public function test_a_driver_can_only_write_their_own_answers_and_never_sees_names(): void
+    public function test_a_driver_can_only_write_their_own_answers_but_sees_who_else_can_race(): void
     {
         $slot = $this->event->slots->first();
         $this->signedInAs('2001')->post(route('team.events.respond', $this->event), ['poll_version' => 1, 'discord_user_id' => self::DRIVER, 'answers' => [$slot->id => ['status' => 'available', 'discord_user_id' => self::DRIVER]]]);
         $this->assertSame('2001', $this->event->responses()->sole()->discord_user_id);
 
-        $this->signedInAs(self::DRIVER)->get(route('team.events.show', $this->event))->assertOk()->assertDontSee('Member 2001')->assertDontSee('checked', false);
+        $this->signedInAs(self::DRIVER)->get(route('team.events.show', $this->event))->assertOk()->assertSee('✅ Available (1)')->assertSee('Member 2001')->assertDontSee('checked', false);
         $this->signedInAs(self::DRIVER)->get(route('team.events'))->assertOk()->assertDontSee('Member 2001')->assertDontSee('Manage');
+    }
+
+    public function test_picking_a_class_without_an_answer_is_explained_not_dropped(): void
+    {
+        [$first, $second] = $this->event->slots;
+        $gt3 = $this->event->classes->first()->id;
+        $this->respond([$first->id => ['status' => 'available'], $second->id => ['classes' => [$gt3]]])->assertSessionHasErrors('answers');
+        $this->assertDatabaseCount('race_event_responses', 0);
+    }
+
+    public function test_discord_says_what_to_do_next(): void
+    {
+        $slot = $this->event->slots->first();
+        $key = "{$this->event->id}:1";
+        $step = fn (string $id, array $data = [], array $extra = []) => $this->press(self::DRIVER, $id, $data, $extra)->json('data.content');
+
+        $this->assertStringContainsString('Choose a date below', $step("race:mine:{$key}", [], ['message' => ['id' => '5000']]));
+        $this->assertStringContainsString('Press **Available** or **Maybe**', $step("race:show:{$key}", ['values' => [(string) $slot->id]]));
+        $this->assertStringContainsString('Now pick every class', $step("race:set:{$key}:{$slot->id}:available"));
+        $this->assertStringNotContainsString('👉', $step("race:classes:{$key}:{$slot->id}", ['values' => [(string) $this->event->classes->first()->id]]));
+        $this->assertStringNotContainsString('👉', $step("race:set:{$key}:{$slot->id}:unavailable"));
     }
 
     public function test_saving_is_all_or_nothing(): void
