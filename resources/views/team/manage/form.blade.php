@@ -30,7 +30,7 @@
             <div data-slots data-max="{{ config('team_events.max_slots') }}">
                 @foreach($slots as $index => $slot)
                     <div class="team-slot" data-slot>
-                        <label>Option <span data-slot-number>{{ $index + 1 }}</span><input type="datetime-local" name="slots[{{ $index }}][at]" value="{{ $localInput($slot['at'] ?? '') }}"></label>
+                        <label><span>Option <span data-slot-number>{{ $index + 1 }}</span></span><input type="datetime-local" name="slots[{{ $index }}][at]" value="{{ $localInput($slot['at'] ?? '') }}"></label>
                         @include('team.manage.occurrence', ['name' => "slots[{$index}][occurrence]", 'time' => $slot['at'] ?? '', 'selected' => $slot['occurrence'] ?? null])
                         <button type="button" class="team-link" data-remove-slot>Remove</button>
                     </div>

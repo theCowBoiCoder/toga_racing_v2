@@ -15,7 +15,7 @@
     @elseif(! $open)
         <p class="team-notice">Responses are closed. Your saved answers are below.</p>
     @elseif($event->response_deadline_at)
-        <p class="team-notice">Respond by @include('team.time', ['at' => $event->response_deadline_at]).</p>
+        <p class="team-notice">Respond by @include('team.time', ['at' => $event->response_deadline_at])</p>
     @endif
 
     @if($selection) @include('team.selection') @endif
