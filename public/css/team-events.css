@@ -93,3 +93,10 @@
 .team-error { border-left: 3px solid #ededed; padding-left: 14px; }
 .enquiry-form.team-inline { align-items: end; display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
 .team-inline label { flex: 1 1 280px; }
+.team-advice { color: #ededed; font-size: 17px; font-weight: 600; line-height: 1.7; padding-left: 20px; }
+.team-columns { display: grid; gap: 20px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.team-columns ul { line-height: 1.8; list-style: none; margin: 0; overflow-wrap: anywhere; padding: 0; }
+.team-columns small, .team-muted { color: #c9c3da; }
+.team-count { display: inline-block; margin-right: 22px; }
+.team-count b { color: #ededed; }
+@media (max-width: 850px) { .team-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

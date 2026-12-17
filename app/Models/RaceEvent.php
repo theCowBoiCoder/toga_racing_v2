@@ -30,6 +30,8 @@ class RaceEvent extends Model
             'duration_minutes' => 'integer',
             'required_drivers' => 'integer',
             'poll_version' => 'integer',
+            'content_version' => 'integer',
+            'synced_version' => 'integer',
         ];
     }
 

@@ -10,6 +10,8 @@ use Illuminate\Validation\ValidationException;
 /** The only writer of driver responses, shared by Discord and the website. */
 class Responses
 {
+    public function __construct(private readonly PollSync $sync) {}
+
     /**
      * @param  Availability|null  $status  null changes only the classes of an existing answer
      * @param  list<int>|null  $classIds  null keeps the preferences already saved
@@ -75,6 +77,7 @@ class Responses
             if ($classIds !== null) {
                 $response->classes()->syncWithPivotValues($classIds, ['race_event_id' => $event->id]);
             }
+            $this->sync->queue($event);
 
             return $response;
         });

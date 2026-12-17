@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\RaceEvent;
+use App\Services\TeamEvents\AvailabilitySummary;
 use App\Services\TeamEvents\PollMessage;
 use App\Services\TeamEvents\PollPublisher;
 use App\Services\TeamEvents\RaceEventData;
 use App\Services\TeamEvents\RaceEvents;
 use App\Services\TeamEvents\TeamMember;
+use App\Services\TeamEvents\TeamRoster;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,9 +43,13 @@ class ManageRaceEventController extends Controller
         return redirect()->route('team.manage.show', $event)->with('team_status', 'Draft saved. Check the preview before you publish it.');
     }
 
-    public function show(RaceEvent $event, PollMessage $message): View
+    public function show(RaceEvent $event, PollMessage $message, TeamRoster $roster): View
     {
-        return view('team.manage.show', ['event' => $event, 'embed' => $message->embed($event)]);
+        return view('team.manage.show', [
+            'event' => $event,
+            'embed' => $message->embed($event),
+            'summary' => $event->isDraft() ? null : AvailabilitySummary::for($event, $roster->eligibleFor($event)),
+        ]);
     }
 
     public function edit(RaceEvent $event): View|RedirectResponse

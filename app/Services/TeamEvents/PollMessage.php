@@ -12,7 +12,7 @@ class PollMessage
     private const COLOR = 1706828;
 
     /** @return array<string, mixed> */
-    public function embed(RaceEvent $event): array
+    public function embed(RaceEvent $event, ?AvailabilitySummary $summary = null): array
     {
         $details = [self::text($event->simulator), $event->raceTypeLabel(), self::text($event->track, 160)];
         if ($event->duration_minutes) {
@@ -21,7 +21,7 @@ class PollMessage
 
         $fields = $event->slots->values()->map(fn ($slot, int $index) => [
             'name' => $event->slots->count() > 1 ? 'Option '.($index + 1) : 'Date and time',
-            'value' => $this->when($slot->starts_at),
+            'value' => $this->when($slot->starts_at).($summary ? "\n".$this->totals($event, $summary->slots[$slot->id]) : ''),
         ])->all();
         $fields[] = ['name' => 'Classes', 'value' => self::text($event->classes->pluck('name')->implode(', '), 1000), 'inline' => true];
         if ($event->required_drivers) {
@@ -111,6 +111,15 @@ class PollMessage
     public static function duration(int $minutes): string
     {
         return $minutes % 60 === 0 ? ($minutes / 60).'h race' : ($minutes > 60 ? intdiv($minutes, 60).'h '.($minutes % 60).'m race' : "{$minutes} minute race");
+    }
+
+    private function totals(RaceEvent $event, SlotSummary $slot): string
+    {
+        $answers = implode(' · ', array_map(fn (Availability $status) => $status->emoji().' '.$slot->count($status), Availability::cases()));
+        $classes = $event->classes->map(fn ($class) => self::text($class->name, 60).' '
+            .($slot->classCount($class->id, Availability::Available) + $slot->classCount($class->id, Availability::Maybe)));
+
+        return $answers."\n".mb_substr($classes->implode(' · '), 0, 280);
     }
 
     /** Discord shows each reader these timestamps in their own timezone. */

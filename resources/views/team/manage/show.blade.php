@@ -9,5 +9,7 @@
         <a class="button ghost" href="{{ route('team.manage.index') }}">All events</a>
     </div>
     @include('team.manage.publishing')
-    @include('team.manage.preview')
+    @if($event->sync_error)<section class="team-card team-warning"><h2>Discord is out of date</h2><p>The poll message could not be updated. {{ $event->sync_error }}</p></section>@endif
+    @if($summary) @include('team.manage.summary') @endif
+    @if($event->isDraft()) @include('team.manage.preview') @endif
 @endsection
