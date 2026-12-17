@@ -23,16 +23,19 @@ final readonly class RaceEventData
      * Slots are ['at' => 'Y-m-d H:i', 'occurrence' => 'first'|'second'|null], local to `timezone`.
      *
      * @param  array<string, mixed>  $input
+     * @param  RaceEvent|null  $event  the event being edited
      */
-    public static function fromInput(array $input): self
+    public static function fromInput(array $input, ?RaceEvent $event = null): self
     {
-        $input = [...$input, ...self::setBySimulator($input['simulator'] ?? null)];
+        $options = self::options($event);
+        $simulator = $input['simulator'] ?? null;
+        $input = [...$input, ...(is_string($simulator) ? $options['routing'][$simulator] ?? [] : [])];
         $input['classes'] = collect((array) ($input['classes'] ?? []))
             ->map(fn ($name) => is_string($name) ? trim($name) : $name)->filter()->values()->all();
         $input['slots'] = collect((array) ($input['slots'] ?? []))
             ->filter(fn ($slot) => ! is_array($slot) || filled($slot['at'] ?? null))->values()->all();
 
-        $data = Validator::make($input, self::rules(), [
+        $data = Validator::make($input, self::rules($options), [
             'classes.required' => 'Add at least one car class.',
             'classes.*.distinct' => 'Each car class can only be listed once.',
             'slots.required' => 'Add at least one date and time.',
@@ -117,33 +120,46 @@ final readonly class RaceEventData
     }
 
     /**
-     * The channel and driver role labelled with the simulator's name, which managers then cannot
-     * change. Empty for a simulator without its own.
+     * What an event may be given, for the form and for validation. An existing event can always keep
+     * what it has, even if its simulator has since been turned off or given another role or channel.
+     * `routing` is what each simulator decides, which managers then cannot change.
      *
-     * @return array<string, string>
+     * @return array{simulators: list<string>, channels: list<array{id: string, label: string}>, roles: list<array{id: string, label: string}>, routing: array<string, array<string, ?string>>}
      */
-    public static function setBySimulator(mixed $simulator): array
+    public static function options(?RaceEvent $event = null): array
     {
-        $find = fn (string $list) => is_string($simulator) && $simulator !== ''
-            ? collect(config("team_events.{$list}"))->first(fn (array $item) => strcasecmp($item['label'], $simulator) === 0)['id'] ?? null
-            : null;
+        $settings = app(SimulatorSettings::class);
+        $event = $event?->exists ? $event : null;
+        $simulators = collect($settings->activeNames())->when($event, fn ($names) => $names->push($event->simulator)->unique());
+        $keeping = fn (array $items, ?string $id, string $label) => $id === null || in_array($id, array_column($items, 'id'), true)
+            ? $items : [...$items, ['id' => $id, 'label' => $label]];
+        $routing = $simulators->mapWithKeys(fn (string $name) => [$name => $settings->routing($name)])->all();
+        if ($event && ! $event->isDraft()) {
+            // Already posted, so it stays where it is.
+            $routing[$event->simulator] = array_intersect_key($event->only(['discord_channel_id', 'audience_role_id']), $routing[$event->simulator]);
+        }
 
-        return array_filter(['discord_channel_id' => $find('channels'), 'audience_role_id' => $find('driver_roles')]);
+        return [
+            'simulators' => $simulators->values()->all(),
+            'channels' => $keeping($settings->channels(), $event?->discord_channel_id, 'Current channel'),
+            'roles' => $keeping($settings->driverRoles(), $event?->audience_role_id, 'Current role'),
+            'routing' => $routing,
+        ];
     }
 
     /** @return array<string, list<mixed>> */
-    private static function rules(): array
+    private static function rules(array $options): array
     {
         return [
             'name' => ['required', 'string', 'max:180'],
-            'simulator' => ['required', Rule::in(config('team_events.simulators'))],
+            'simulator' => ['required', Rule::in($options['simulators'])],
             'race_type' => ['required', Rule::in(array_keys(config('team_events.race_types')))],
             'track' => ['required', 'string', 'max:160'],
             'duration_minutes' => ['nullable', 'integer', 'between:1,10080'],
             'timezone' => ['required', 'timezone:all'],
             'required_drivers' => ['nullable', 'integer', 'between:1,100'],
-            'discord_channel_id' => ['required', Rule::in(array_column(config('team_events.channels'), 'id'))],
-            'audience_role_id' => ['nullable', Rule::in(array_column(config('team_events.driver_roles'), 'id'))],
+            'discord_channel_id' => ['required', Rule::in(array_column($options['channels'], 'id'))],
+            'audience_role_id' => ['nullable', Rule::in(array_column($options['roles'], 'id'))],
             'response_deadline' => ['nullable', 'string', 'max:20'],
             'response_deadline_occurrence' => ['nullable', Rule::in(['first', 'second'])],
             'classes' => ['required', 'array', 'max:'.config('team_events.max_classes')],

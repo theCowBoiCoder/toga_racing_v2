@@ -6,7 +6,7 @@
 @section('content')
     <form method="get" class="enquiry-form team-card">
         <div class="field-grid">
-            <label>Simulator<select name="simulator"><option value="">All</option>@foreach(config('team_events.simulators') as $simulator)<option @selected(($filters['simulator'] ?? '') === $simulator)>{{ $simulator }}</option>@endforeach</select></label>
+            <label>Simulator<select name="simulator"><option value="">All</option>@foreach($simulators as $simulator)<option @selected(($filters['simulator'] ?? '') === $simulator)>{{ $simulator }}</option>@endforeach</select></label>
             <label>Class<select name="class"><option value="">All</option>@foreach($classes as $class)<option @selected(($filters['class'] ?? '') === $class)>{{ $class }}</option>@endforeach</select></label>
             <label>From<input type="date" name="from" value="{{ $filters['from'] ?? '' }}"></label>
             <label>To<input type="date" name="to" value="{{ $filters['to'] ?? '' }}"></label>

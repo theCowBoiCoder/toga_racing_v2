@@ -12,12 +12,12 @@ final readonly class TeamMember
 
     public function isManager(): bool
     {
-        return $this->hasAny(config('team_events.manager_roles'));
+        return $this->hasAny(array_column(config('team_events.manager_roles'), 'id'));
     }
 
     public function isDriver(): bool
     {
-        return $this->hasAny(config('team_events.driver_roles'));
+        return $this->hasAny(app(SimulatorSettings::class)->driverRoleIds());
     }
 
     public function canRespondTo(RaceEvent $event): bool
@@ -31,9 +31,9 @@ final readonly class TeamMember
         return new Actor($this->discordId, $this->name);
     }
 
-    /** @param list<array{id: string, label: string}> $configured */
-    private function hasAny(array $configured): bool
+    /** @param list<string> $roleIds */
+    private function hasAny(array $roleIds): bool
     {
-        return array_intersect(array_column($configured, 'id'), $this->roles) !== [];
+        return array_intersect($roleIds, $this->roles) !== [];
     }
 }

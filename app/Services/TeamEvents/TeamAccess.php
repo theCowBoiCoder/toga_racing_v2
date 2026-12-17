@@ -5,7 +5,11 @@ namespace App\Services\TeamEvents;
 use App\Services\Discord\DiscordApi;
 use App\Services\Discord\DiscordApiException;
 
-/** Answers "who is this person in the team?" from Discord itself. Missing configuration grants nobody access. */
+/**
+ * Answers "who is this person in the team?" from Discord itself. Missing configuration grants nobody
+ * access. Driver roles are not needed for that: without any, nobody is a driver, but managers can still
+ * reach the page that sets them.
+ */
 class TeamAccess
 {
     public function __construct(private readonly DiscordApi $discord) {}
@@ -14,8 +18,7 @@ class TeamAccess
     {
         return config('team_events.enabled')
             && config('team_events.guild_id') !== ''
-            && config('team_events.manager_roles') !== []
-            && config('team_events.driver_roles') !== [];
+            && config('team_events.manager_roles') !== [];
     }
 
     /**

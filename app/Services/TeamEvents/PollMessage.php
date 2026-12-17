@@ -49,7 +49,7 @@ class PollMessage
     /** @return array<string, mixed> the request body that creates the poll message */
     public function toPublish(RaceEvent $event): array
     {
-        $roles = $event->audience_role_id ? [$event->audience_role_id] : array_column(config('team_events.driver_roles'), 'id');
+        $roles = $event->audience_role_id ? [$event->audience_role_id] : array_column(app(SimulatorSettings::class)->driverRoles(), 'id');
 
         return [
             'content' => implode(' ', array_map(fn (string $role) => "<@&{$role}>", $roles)),

@@ -15,5 +15,7 @@
         <dl>@foreach($embed['fields'] as $field)<div><dt>{{ $field['name'] }}</dt><dd>{!! nl2br(e($render($field['value']))) !!}</dd></div>@endforeach</dl>
         <small>{{ $embed['footer']['text'] }}</small>
     </div>
-    <p>Posts to <b>{{ collect(config('team_events.channels'))->firstWhere('id', $event->discord_channel_id)['label'] ?? 'an unknown channel' }}</b> for <b>{{ collect(config('team_events.driver_roles'))->firstWhere('id', $event->audience_role_id)['label'] ?? 'all drivers' }}</b>.</p>
+    @inject('simulators', 'App\Services\TeamEvents\SimulatorSettings')
+    @php($label = fn (array $items, string $id, string $missing) => collect($items)->firstWhere('id', $id)['label'] ?? $missing)
+    <p>Posts to <b>{{ $label($simulators->channels(), (string) $event->discord_channel_id, 'a channel new events do not use') }}</b> for <b>{{ $event->audience_role_id ? $label($simulators->driverRoles(), $event->audience_role_id, 'a role new events do not use') : 'all drivers' }}</b>.</p>
 </section>

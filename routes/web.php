@@ -8,6 +8,7 @@ use App\Http\Controllers\ManageLineUpController;
 use App\Http\Controllers\ManageRaceEventController;
 use App\Http\Controllers\ParticipationController;
 use App\Http\Controllers\RaceResultController;
+use App\Http\Controllers\SimulatorController;
 use App\Http\Controllers\StintPlanController;
 use App\Http\Controllers\TeamEventController;
 use App\Services\InstagramFeed;
@@ -48,6 +49,12 @@ Route::middleware(['team:manager', 'throttle:60,1'])->prefix('team/manage')->nam
     Route::get('/participation', 'index')->name('participation');
     Route::get('/participation/export', 'export')->name('participation.export');
     Route::put('/{event}/attendance', 'attendance')->name('attendance');
+});
+// Before the event routes, which would read "simulators" as an event.
+Route::middleware(['team:manager', 'throttle:60,1'])->prefix('team/manage/simulators')->name('team.manage.simulators')->controller(SimulatorController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::put('/', 'save')->name('.save');
+    Route::post('/command', 'updateCommand')->name('.command');
 });
 Route::middleware('team:manager')->prefix('team/manage')->name('team.manage.')->controller(ManageRaceEventController::class)->group(function () {
     Route::get('/', 'index')->name('index');

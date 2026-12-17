@@ -21,6 +21,8 @@ return [
     // Discord server and roles. Anything missing means nobody has access.
     'guild_id' => (string) env('DISCORD_GUILD_ID', ''),
     'manager_roles' => $ids('DISCORD_EVENT_MANAGER_ROLE_IDS'),
+
+    // Read these two lists and `simulators` through SimulatorSettings: the simulators page replaces them once it is saved.
     'driver_roles' => $ids('DISCORD_DRIVER_ROLE_IDS'),
 
     // Channels a manager may publish polls to.
@@ -39,6 +41,7 @@ return [
     // Delete events and everything recorded about them this many days after their last date. 0 keeps them.
     'retention_days' => (int) env('TEAM_EVENTS_RETENTION_DAYS', 0),
 
+    // Where the simulators page starts from.
     'simulators' => ['iRacing', 'Le Mans Ultimate', 'Assetto Corsa Competizione'],
 
     'race_types' => ['sprint' => 'Sprint', 'endurance' => 'Endurance', 'championship' => 'Championship'],

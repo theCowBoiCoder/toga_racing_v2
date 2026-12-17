@@ -8,14 +8,32 @@ Everything is off until it is switched on, and posting to Discord has its own sw
 
 Lists are comma separated `id:label` pairs. The label is what managers see in menus. Put quotes around a value that contains spaces.
 
-**Giving a simulator its own drivers and channel:** use its exact name as the label. Every event for that simulator then goes to that channel and that role, and managers cannot pick another.
+### Simulators
+
+Managers look after simulators at **Manage → Simulators** (`/team/manage/simulators`). There they can add, rename and turn off simulators, and choose each one's driver role and poll channel from Discord's own list. Every new event for a simulator then goes to its channel and its role, and managers cannot pick another. Where a simulator has no role or channel of its own, the manager chooses on each event.
+
+The server, bot credentials and manager roles are only ever set in `.env`, so nobody can give themselves manager access from the page.
+
+**Until something is saved there**, simulators come from `simulators` in `config/team_events.php`, and a role or channel belongs to a simulator when its label is the simulator's exact name:
 
 ```env
 DISCORD_DRIVER_ROLE_IDS="123:iRacing,456:Le Mans Ultimate"
 DISCORD_EVENT_CHANNEL_IDS="789:iRacing,012:Le Mans Ultimate"
 ```
 
-For a simulator with no matching label, the manager chooses both.
+**The first save copies all of these into the database, and the page takes over.** After that, changing those entries in `.env` has no effect, and they can be removed. Roles and channels labelled anything else, such as `Academy`, are shared. They are still read from `.env`, and can be chosen for any simulator without its own.
+
+| Change | Effect on existing events |
+| --- | --- |
+| Turn off | None. Polls, answers and history stay, and its drivers keep access. It is only missing from new events. |
+| New role or channel | Published polls keep the old ones, and drivers with the old role can still answer until a day after the last date. Drafts use the new ones when next saved. |
+| Rename | Existing events are renamed too. For a different simulator, add a new one and turn the old one off. |
+
+If Discord cannot supply its roles or channels, they cannot be changed until it can. Names and on/off still can. Up to 25 simulators can be on at once, because Discord lists no more.
+
+Each change also updates the choices in `/race-event`, through the queue. The page says so until Discord has accepted it, and offers to try again.
+
+### Environment
 
 | Variable | Purpose |
 | --- | --- |
@@ -23,8 +41,8 @@ For a simulator with no matching label, the manager chooses both.
 | `TEAM_EVENTS_PUBLISHING_ENABLED` | Allows anything to be posted to Discord: polls, updates, reminders. Default `false`. |
 | `DISCORD_GUILD_ID` | The team's Discord server. |
 | `DISCORD_EVENT_MANAGER_ROLE_IDS` | Roles that can manage events. Server administrators are not included automatically. |
-| `DISCORD_DRIVER_ROLE_IDS` | Roles that can respond, for example `"123:Esports, 456:Academy"`. |
-| `DISCORD_EVENT_CHANNEL_IDS` | Channels a poll may be posted to. Slash commands default to the first one that does not belong to a simulator. |
+| `DISCORD_DRIVER_ROLE_IDS` | Roles that can respond, for example `"123:Esports, 456:Academy"`. Simulators' own roles are better set on the page. |
+| `DISCORD_EVENT_CHANNEL_IDS` | Channels a poll may be posted to. Slash commands default to the first one that does not belong to a simulator. Simulators' own channels are better set on the page. |
 | `TEAM_EVENTS_REMINDER_HOURS` | Hours before a deadline to remind drivers automatically. `0` turns this off. |
 | `TEAM_EVENTS_REMIND_PARTIAL` | Also remind drivers who answered only some dates. Default `true`. |
 | `TEAM_EVENTS_THREADS_ENABLED` | Lets managers open a private thread for a confirmed line-up. Default `false`. |
@@ -32,7 +50,7 @@ For a simulator with no matching label, the manager chooses both.
 | `TEAM_EVENTS_RETENTION_DAYS` | Permanently deletes an event and everything recorded about it this many days after its last date. `0` keeps everything. |
 | `TEAM_EVENTS_QUEUE_CONNECTION` | Queue connection for Discord work. Default `database`. |
 
-It also uses the existing `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and `DISCORD_REDIRECT_URI`. `APP_URL` must be the public address, because Discord messages link to it. If any role, server or enable setting is missing, nobody has access.
+It also uses the existing `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and `DISCORD_REDIRECT_URI`. `APP_URL` must be the public address, because Discord messages link to it. If the manager role, server or enable setting is missing, nobody has access. Without any driver role, only managers do.
 
 Run `php artisan config:cache` after changing settings if configuration is cached.
 
@@ -42,7 +60,7 @@ Run `php artisan config:cache` after changing settings if configuration is cache
 2. Give the bot View Channel, Send Messages and Embed Links in each poll channel. To notify drivers when a poll is posted, make the driver roles mentionable or give the bot permission to mention all roles.
 3. For discussion threads, also give it Create Private Threads, Send Messages in Threads and Manage Threads. Drivers need View Channel on that channel.
 4. Keep the existing Interactions Endpoint URL (`/discord/interactions`) and OAuth redirect URL. Neither changes.
-5. Run `php artisan race-events:register-command`. It is safe to repeat, and needs repeating when roles, channels or simulators change. Add `--show` to see what would be sent.
+5. Run `php artisan race-events:register-command`. It is safe to repeat, and needs repeating when roles or channels change in `.env`. Changes on the simulators page are sent automatically. Add `--show` to see what would be sent.
 
 Anyone can see `/race-event` in Discord, but only managers can use it. To hide it, restrict it under Server Settings → Integrations.
 
@@ -65,6 +83,8 @@ The scheduler closes polls at their deadline, sends automatic reminders, catches
 | "Check Discord before continuing" | Discord's reply was lost, so the poll may or may not be there. | Look in the channel. Paste the message link if it is there; otherwise choose "It was not posted". |
 | "Discord is out of date" | The poll exists but could not be updated. | Fix the cause, then choose "Try again". |
 | "Messages that did not arrive" | A driver could not be reached. | Contact them directly. |
+| "Discord menus are being updated" does not go away | `/race-event` still offers old choices. Old choices are refused, so nothing goes to the wrong place. | Check that the worker listens to `discord`, then choose "Try again". The reason is in the application log. |
+| "Not found in Discord" beside a role or channel | It has been deleted, or the bot cannot see it. | Choose another on the simulators page. |
 | "Team list unavailable" | The bot could not read the member list. | Check the Server Members Intent. |
 
 Failures are also written to the application log with the event or notice ID.
@@ -79,7 +99,7 @@ Only managers can see or export it. The CSV leaves out Discord IDs and override 
 
 Set `TEAM_EVENTS_PUBLISHING_ENABLED=false` to stop all posting but keep the pages, or `TEAM_EVENTS_ENABLED=false` to switch the whole feature off. Saved data is kept and existing features are unaffected. Polls already in Discord stay visible, but their controls reply that they are unavailable.
 
-Prefer switching off to rolling back. Rolling back the `2026_12_17_*` migrations permanently deletes every event and answer.
+Prefer switching off to rolling back. Rolling back the `2026_12_17_*` migrations permanently deletes every event and answer, and the simulators page goes back to `.env`.
 
 ## Pilot checklist
 

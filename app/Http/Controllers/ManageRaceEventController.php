@@ -73,7 +73,7 @@ class ManageRaceEventController extends Controller
 
     public function update(Request $request, RaceEvent $event): RedirectResponse
     {
-        $this->events->update($event, $this->data($request), $this->member($request)->actor());
+        $this->events->update($event, $this->data($request, $event), $this->member($request)->actor());
 
         return redirect()->route('team.manage.show', $event)->with('team_status', 'Event saved.');
     }
@@ -137,14 +137,14 @@ class ManageRaceEventController extends Controller
 
     private function form(RaceEvent $event, array $input): View
     {
-        return view('team.manage.form', ['event' => $event, 'input' => $input, 'timezones' => DateTimeZone::listIdentifiers()]);
+        return view('team.manage.form', ['event' => $event, 'input' => $input, 'options' => RaceEventData::options($event), 'timezones' => DateTimeZone::listIdentifiers()]);
     }
 
-    private function data(Request $request): RaceEventData
+    private function data(Request $request, ?RaceEvent $event = null): RaceEventData
     {
         return RaceEventData::fromInput([
             'classes' => explode(',', (string) $request->input('class_list')),
-        ] + $request->all());
+        ] + $request->all(), $event);
     }
 
     private function member(Request $request): TeamMember
