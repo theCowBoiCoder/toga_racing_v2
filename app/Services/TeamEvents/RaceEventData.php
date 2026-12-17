@@ -35,6 +35,7 @@ final readonly class RaceEventData
             'classes.required' => 'Add at least one car class.',
             'classes.*.distinct' => 'Each car class can only be listed once.',
             'slots.required' => 'Add at least one date and time.',
+            'discord_channel_id.*' => 'Choose one of the configured Discord channels.',
         ], [
             'slots.*.at' => 'date and time',
             'classes.*' => 'car class',
@@ -80,6 +81,8 @@ final readonly class RaceEventData
             'timezone' => $data['timezone'],
             'required_drivers' => self::integer($data['required_drivers'] ?? null),
             'response_deadline_at' => $deadline,
+            'discord_channel_id' => $data['discord_channel_id'],
+            'audience_role_id' => ($data['audience_role_id'] ?? null) ?: null,
         ], array_values($slots), $data['classes']);
     }
 
@@ -103,6 +106,8 @@ final readonly class RaceEventData
             'required_drivers' => $event->required_drivers,
             'response_deadline' => $local($event->response_deadline_at),
             'response_deadline_occurrence' => $occurrence($event->response_deadline_at),
+            'discord_channel_id' => $event->discord_channel_id,
+            'audience_role_id' => $event->audience_role_id,
             'classes' => $event->classes->pluck('name')->all(),
             'slots' => $event->slots->map(fn ($slot) => [
                 'at' => $local($slot->starts_at), 'occurrence' => $occurrence($slot->starts_at),
@@ -121,6 +126,8 @@ final readonly class RaceEventData
             'duration_minutes' => ['nullable', 'integer', 'between:1,10080'],
             'timezone' => ['required', 'timezone:all'],
             'required_drivers' => ['nullable', 'integer', 'between:1,100'],
+            'discord_channel_id' => ['required', Rule::in(array_column(config('team_events.channels'), 'id'))],
+            'audience_role_id' => ['nullable', Rule::in(array_column(config('team_events.driver_roles'), 'id'))],
             'response_deadline' => ['nullable', 'string', 'max:20'],
             'response_deadline_occurrence' => ['nullable', Rule::in(['first', 'second'])],
             'classes' => ['required', 'array', 'max:'.config('team_events.max_classes')],

@@ -4,4 +4,36 @@
         const open = document.querySelector('.header nav').classList.toggle('open');
         menu.setAttribute('aria-expanded', String(open));
     });
+
+    const slots = document.querySelector('[data-slots]');
+    if (slots) {
+        const add = document.querySelector('[data-add-slot]');
+        const refresh = () => {
+            const rows = [...slots.querySelectorAll('[data-slot]')];
+            rows.forEach((row, index) => {
+                row.querySelector('[data-slot-number]').textContent = index + 1;
+                row.querySelectorAll('[name]').forEach((input) => { input.name = input.name.replace(/slots\[\d+\]/, `slots[${index}]`); });
+                row.querySelector('[data-remove-slot]').hidden = rows.length === 1;
+            });
+            add.hidden = rows.length >= Number(slots.dataset.max);
+        };
+        add.addEventListener('click', () => {
+            const row = slots.querySelector('[data-slot]').cloneNode(true);
+            row.querySelectorAll('label:has(select)').forEach((label) => label.remove());
+            slots.append(row);
+            refresh();
+            row.querySelector('input').focus();
+        });
+        slots.addEventListener('click', (event) => {
+            if (!event.target.matches('[data-remove-slot]')) return;
+            event.target.closest('[data-slot]').remove();
+            refresh();
+            add.focus();
+        });
+        refresh();
+    }
+
+    document.querySelectorAll('form[data-confirm]').forEach((form) => form.addEventListener('submit', (event) => {
+        if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+    }));
 })();

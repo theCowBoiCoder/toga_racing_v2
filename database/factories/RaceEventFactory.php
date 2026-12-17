@@ -20,6 +20,7 @@ class RaceEventFactory extends Factory
             'timezone' => 'Europe/London',
             'response_deadline_at' => now()->addDays(5)->startOfHour(),
             'required_drivers' => 2,
+            'discord_channel_id' => '600',
             'created_by_discord_id' => '1000',
             'created_by_discord_name' => 'Manager',
         ];

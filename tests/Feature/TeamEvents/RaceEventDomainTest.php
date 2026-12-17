@@ -30,6 +30,7 @@ class RaceEventDomainTest extends TestCase
     {
         parent::setUp();
         $this->travelTo('2026-10-01 12:00:00');
+        config()->set('team_events.channels', [['id' => '600', 'label' => 'Race polls']]);
         $this->manager = new Actor('1000', 'Manager');
         $this->driver = new Actor('2000', 'Driver');
     }
@@ -215,7 +216,7 @@ class RaceEventDomainTest extends TestCase
         return $overrides + [
             'name' => '6 Hours of Spa', 'simulator' => 'iRacing', 'race_type' => 'endurance', 'track' => 'Spa-Francorchamps',
             'duration_minutes' => 360, 'timezone' => 'Europe/London', 'required_drivers' => 3,
-            'response_deadline' => '2026-10-20 20:00', 'classes' => ['GT3', 'LMP2'],
+            'response_deadline' => '2026-10-20 20:00', 'classes' => ['GT3', 'LMP2'], 'discord_channel_id' => '600',
             'slots' => [['at' => '2026-11-07 19:00'], ['at' => '2026-10-24 19:00']],
         ];
     }

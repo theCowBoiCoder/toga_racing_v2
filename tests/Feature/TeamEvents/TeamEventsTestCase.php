@@ -50,6 +50,7 @@ abstract class TeamEventsTestCase extends TestCase
         config()->set('team_events.enabled', true);
         config()->set('team_events.guild_id', self::GUILD);
         config()->set('team_events.manager_roles', [['id' => self::MANAGER_ROLE, 'label' => 'Managers']]);
+        config()->set('team_events.channels', [['id' => '600', 'label' => 'Race polls']]);
         config()->set('team_events.driver_roles', [
             ['id' => self::DRIVER_ROLE, 'label' => 'Drivers'],
             ['id' => self::ENDURANCE_ROLE, 'label' => 'Endurance'],

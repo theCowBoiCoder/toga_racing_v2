@@ -19,7 +19,8 @@
     <button class="menu" type="button" aria-label="Toggle menu" aria-expanded="false">☰</button>
     <nav>
         @isset($teamMember)
-            @yield('nav')
+            <a href="{{ route('team.events') }}">Events</a>
+            @if($teamMember->isManager())<a href="{{ route('team.manage.index') }}">Manage</a>@endif
             <form method="post" action="{{ route('discord.logout', ['return' => 'team']) }}" class="team-sign-out">@csrf<button type="submit">Sign out</button></form>
         @endisset
     </nav>

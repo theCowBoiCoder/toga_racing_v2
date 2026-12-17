@@ -17,6 +17,9 @@ return [
     'manager_roles' => $ids('DISCORD_EVENT_MANAGER_ROLE_IDS'),
     'driver_roles' => $ids('DISCORD_DRIVER_ROLE_IDS'),
 
+    // Channels a manager may publish polls to.
+    'channels' => $ids('DISCORD_EVENT_CHANNEL_IDS'),
+
     'simulators' => ['iRacing', 'Le Mans Ultimate', 'Assetto Corsa Competizione'],
 
     'race_types' => ['sprint' => 'Sprint', 'endurance' => 'Endurance', 'championship' => 'Championship'],

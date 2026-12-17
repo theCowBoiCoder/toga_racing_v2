@@ -4,6 +4,7 @@ use App\Http\Controllers\DiscordAuthController;
 use App\Http\Controllers\DiscordInteractionController;
 use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\GalleryController;
+use App\Http\Controllers\ManageRaceEventController;
 use App\Http\Controllers\RaceResultController;
 use App\Http\Controllers\StintPlanController;
 use App\Services\InstagramFeed;
@@ -35,6 +36,14 @@ Route::post('/auth/discord/logout', [DiscordAuthController::class, 'logout'])->n
 Route::view('/team/sign-in', 'team.sign-in')->name('team.sign-in');
 Route::middleware('team:member')->prefix('team')->name('team.')->group(function () {
     Route::view('/events', 'team.events')->name('events');
+});
+Route::middleware('team:manager')->prefix('team/manage')->name('team.manage.')->controller(ManageRaceEventController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/create', 'create')->name('create');
+    Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+    Route::get('/{event}', 'show')->name('show');
+    Route::get('/{event}/edit', 'edit')->name('edit');
+    Route::put('/{event}', 'update')->middleware('throttle:20,1')->name('update');
 });
 Route::get('/results', [RaceResultController::class, 'index'])->name('results');
 Route::post('/results', [RaceResultController::class, 'store'])->middleware('throttle:5,10')->name('results.submit');

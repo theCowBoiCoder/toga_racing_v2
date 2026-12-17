@@ -50,3 +50,42 @@
 .team-page select:focus-visible,
 .team-page textarea:focus-visible,
 .team-page summary:focus-visible { outline: 3px solid #ededed; outline-offset: 3px; }
+.team-card h2 a { color: #ededed; text-decoration: none; }
+.team-card h2 a:hover { text-decoration: underline; }
+.team-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 24px; }
+.team-actions form { margin: 0; }
+.team-page .button { cursor: pointer; min-height: 44px; }
+.team-link { background: none; border: 0; color: #ededed; cursor: pointer; font: 700 13px Montserrat, Arial, sans-serif; min-height: 44px; text-decoration: underline; }
+.team-row { align-items: center; display: flex; gap: 24px; justify-content: space-between; }
+.team-row p { margin: 0; }
+.team-row > p { text-align: right; }
+.team-badge {
+    border: 1px solid rgb(237 237 237 / 35%);
+    border-radius: 3px;
+    color: #ededed;
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: .12em;
+    margin-bottom: 10px;
+    padding: 5px 9px;
+    text-transform: uppercase;
+}
+.team-badge-open { border-color: #4ade80; }
+.team-badge-cancelled { text-decoration: line-through; }
+.team-form { display: grid; gap: 22px; max-width: 980px; }
+.enquiry-form .team-slots { border: 1px solid rgb(237 237 237 / 16%); border-radius: 8px; display: grid; gap: 18px; padding: 22px; }
+.team-slot { align-items: end; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 14px; }
+.team-slot label + label { grid-column: 1; }
+.team-slot [data-remove-slot] { grid-column: 2; grid-row: 1; }
+.team-page input, .team-page select { max-width: 100%; min-width: 0; }
+.team-embed { background: #100e0e; border-left: 4px solid #ededed; border-radius: 4px; max-width: 620px; padding: 20px; }
+.team-embed dl { display: grid; gap: 14px; margin: 16px 0; }
+.team-embed dt { font-size: 12px; font-weight: 800; }
+.team-embed dd { color: #c9c3da; line-height: 1.6; margin: 4px 0 0; }
+.team-embed small { color: #c9c3da; }
+@media (max-width: 650px) {
+    .team-row { align-items: flex-start; flex-direction: column; }
+    .team-row > p { text-align: left; }
+    .team-card { padding: 20px; }
+}

@@ -26,7 +26,7 @@ class RaceEvents
         });
     }
 
-    public function update(RaceEvent $event, RaceEventData $data): RaceEvent
+    public function update(RaceEvent $event, RaceEventData $data, Actor $actor): RaceEvent
     {
         return $this->locked($event, function (RaceEvent $event) use ($data) {
             if (! $event->isDraft()) {
