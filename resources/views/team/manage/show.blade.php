@@ -14,6 +14,7 @@
     </div>
     @include('team.manage.publishing')
     @if($event->sync_error)<section class="team-card team-warning"><h2>Discord is out of date</h2><p>The poll message could not be updated. {{ $event->sync_error }}</p><form method="post" action="{{ route('team.manage.sync', $event) }}">@csrf<button class="button" type="submit">Try again</button></form></section>@endif
+    @if($attendance?->isNotEmpty()) @include('team.manage.attendance') @endif
     @if($event->confirmedSlot) @include('team.manage.line-up') @endif
     @if($summary) @include('team.manage.summary') @endif
     @if($event->isDraft()) @include('team.manage.preview') @endif

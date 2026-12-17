@@ -4,7 +4,7 @@
 @section('heading')MANAGE <em>EVENTS.</em>@endsection
 @section('intro')<p>Gauge who can race before you commit. Drafts stay private to managers until you publish them.</p>@endsection
 @section('content')
-    <div class="team-actions"><a class="button" href="{{ route('team.manage.create') }}">New event →</a></div>
+    <div class="team-actions"><a class="button" href="{{ route('team.manage.create') }}">New event →</a><a class="button ghost" href="{{ route('team.manage.participation') }}">Participation</a></div>
     @forelse($events as $event)
         <article class="team-card team-row">
             <div>

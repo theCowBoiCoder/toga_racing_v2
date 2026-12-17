@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\RaceEvent;
 use App\Services\TeamEvents\AvailabilitySummary;
+use App\Services\TeamEvents\Participation;
 use App\Services\TeamEvents\PollMessage;
 use App\Services\TeamEvents\PollPublisher;
 use App\Services\TeamEvents\PollSync;
@@ -46,7 +47,7 @@ class ManageRaceEventController extends Controller
         return redirect()->route('team.manage.show', $event)->with('team_status', 'Draft saved. Check the preview before you publish it.');
     }
 
-    public function show(RaceEvent $event, PollMessage $message, TeamRoster $roster, StintHandoff $stints): View
+    public function show(RaceEvent $event, PollMessage $message, TeamRoster $roster, StintHandoff $stints, Participation $participation): View
     {
         $eligible = $event->isDraft() ? null : $roster->eligibleFor($event);
 
@@ -55,6 +56,7 @@ class ManageRaceEventController extends Controller
             'undelivered' => $event->notices()->where('state', 'failed')->latest('id')->limit(50)->get(),
             'names' => $eligible?->map(fn (TeamMember $member) => $member->name) ?? collect(),
             'embed' => $message->embed($event),
+            'attendance' => ! $event->isCancelled() && $event->confirmedSlot?->hasStarted() ? $participation->rows($event) : null,
             'stintObstacle' => $stints->obstacle($event),
             'summary' => $event->isDraft() ? null : AvailabilitySummary::for($event, $eligible),
         ]);

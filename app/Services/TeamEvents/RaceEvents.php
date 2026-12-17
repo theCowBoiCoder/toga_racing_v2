@@ -4,6 +4,7 @@ namespace App\Services\TeamEvents;
 
 use App\Enums\Availability;
 use App\Enums\RaceEventStatus;
+use App\Jobs\RecordEligibleDrivers;
 use App\Models\RaceEvent;
 use App\Models\RaceEventAudit;
 use App\Models\RaceEventResponse;
@@ -64,6 +65,7 @@ class RaceEvents
             }
             $event->update(['status' => RaceEventStatus::Closed, 'closed_at' => now()]);
             $this->audit($event, 'closed', $actor);
+            RecordEligibleDrivers::dispatch($event->id);
             $this->sync->queue($event);
         });
     }

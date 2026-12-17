@@ -32,6 +32,7 @@ class RaceEvent extends Model
             'required_drivers' => 'integer',
             'confirmed_at' => 'immutable_datetime',
             'line_up_version' => 'integer',
+            'eligibility_recorded_at' => 'immutable_datetime',
             'thread_requested_at' => 'immutable_datetime',
             'thread_archived_at' => 'immutable_datetime',
             'poll_version' => 'integer',
@@ -82,6 +83,11 @@ class RaceEvent extends Model
     public function selections(): HasMany
     {
         return $this->hasMany(RaceEventSelection::class)->orderBy('race_event_entry_id')->orderBy('role')->orderBy('discord_name');
+    }
+
+    public function participants(): HasMany
+    {
+        return $this->hasMany(RaceEventParticipant::class);
     }
 
     public function audits(): HasMany

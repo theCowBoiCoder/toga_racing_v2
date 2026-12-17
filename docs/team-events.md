@@ -20,6 +20,7 @@ Lists are comma separated `id:label` pairs. The label is what managers see in me
 | `TEAM_EVENTS_REMIND_PARTIAL` | Also remind drivers who answered only some dates. Default `true`. |
 | `TEAM_EVENTS_THREADS_ENABLED` | Lets managers open a private thread for a confirmed line-up. Default `false`. |
 | `DISCORD_EVENT_THREAD_CHANNEL_ID` | Channel for those threads. Defaults to the channel the poll was posted in. |
+| `TEAM_EVENTS_RETENTION_DAYS` | Permanently deletes an event and everything recorded about it this many days after its last date. `0` keeps everything. |
 | `TEAM_EVENTS_QUEUE_CONNECTION` | Queue connection for Discord work. Default `database`. |
 
 It also uses the existing `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and `DISCORD_REDIRECT_URI`. `APP_URL` must be the public address, because Discord messages link to it. If any role, server or enable setting is missing, nobody has access.
@@ -58,6 +59,12 @@ The scheduler closes polls at their deadline, sends automatic reminders, catches
 | "Team list unavailable" | The bot could not read the member list. | Check the Server Members Intent. |
 
 Failures are also written to the application log with the event or notice ID.
+
+## Participation records
+
+The participation page keeps three facts apart: what a driver answered, whether a manager selected them, and whether they raced. Attendance stays "Not recorded" until a manager enters it. Who could have answered is recorded when each poll closes, because roles change later.
+
+Only managers can see or export it. The CSV leaves out Discord IDs and override reasons, and each export is logged.
 
 ## Turning it off
 

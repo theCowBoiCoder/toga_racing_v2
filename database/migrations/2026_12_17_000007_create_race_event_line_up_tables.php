@@ -43,7 +43,7 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['race_event_id', 'discord_user_id']);
             $table->foreign(['race_event_id', 'race_event_entry_id'], 'race_event_selections_entry_foreign')
-                ->references(['race_event_id', 'id'])->on('race_event_entries')->restrictOnDelete();
+                ->references(['race_event_id', 'id'])->on('race_event_entries')->cascadeOnDelete();
         });
     }
 

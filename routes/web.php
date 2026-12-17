@@ -6,6 +6,7 @@ use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\ManageLineUpController;
 use App\Http\Controllers\ManageRaceEventController;
+use App\Http\Controllers\ParticipationController;
 use App\Http\Controllers\RaceResultController;
 use App\Http\Controllers\StintPlanController;
 use App\Http\Controllers\TeamEventController;
@@ -42,6 +43,11 @@ Route::middleware('team:member')->prefix('team')->name('team.')->controller(Team
     Route::get('/events/{event}', 'show')->name('events.show');
     Route::post('/events/{event}', 'respond')->middleware('throttle:20,1')->name('events.respond');
     Route::post('/events/{event}/place', 'answerPlace')->middleware('throttle:20,1')->name('events.place');
+});
+Route::middleware(['team:manager', 'throttle:60,1'])->prefix('team/manage')->name('team.manage.')->controller(ParticipationController::class)->group(function () {
+    Route::get('/participation', 'index')->name('participation');
+    Route::get('/participation/export', 'export')->name('participation.export');
+    Route::put('/{event}/attendance', 'attendance')->name('attendance');
 });
 Route::middleware('team:manager')->prefix('team/manage')->name('team.manage.')->controller(ManageRaceEventController::class)->group(function () {
     Route::get('/', 'index')->name('index');

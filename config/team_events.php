@@ -36,6 +36,9 @@ return [
     'threads_enabled' => (bool) env('TEAM_EVENTS_THREADS_ENABLED', false),
     'thread_channel' => (string) env('DISCORD_EVENT_THREAD_CHANNEL_ID', ''),
 
+    // Delete events and everything recorded about them this many days after their last date. 0 keeps them.
+    'retention_days' => (int) env('TEAM_EVENTS_RETENTION_DAYS', 0),
+
     'simulators' => ['iRacing', 'Le Mans Ultimate', 'Assetto Corsa Competizione'],
 
     'race_types' => ['sprint' => 'Sprint', 'endurance' => 'Endurance', 'championship' => 'Championship'],

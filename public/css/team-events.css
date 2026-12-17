@@ -129,3 +129,7 @@
 .team-person small { color: #c9c3da; display: block; line-height: 1.6; }
 .team-line-up > .button { justify-self: start; margin-top: 18px; }
 @media (max-width: 850px) { .team-person { grid-template-columns: minmax(0, 1fr); } }
+.team-scroll { overflow-x: auto; }
+.team-table { border-collapse: collapse; font-size: 14px; min-width: 620px; width: 100%; }
+.team-table th, .team-table td { border-top: 1px solid rgb(237 237 237 / 16%); padding: 12px 14px 12px 0; text-align: left; vertical-align: top; }
+.team-table thead th { border-top: 0; color: #c9c3da; font-size: 12px; }
