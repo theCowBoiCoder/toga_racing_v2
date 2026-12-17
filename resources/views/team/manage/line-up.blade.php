@@ -18,6 +18,7 @@
     <ul class="team-log">
         @forelse($event->entries as $entry)
             <li class="team-entry"><span><b>{{ $entry->name }}</b> {{ $entry->raceClass->name }}@if($entry->car), {{ $entry->car }}@endif</span>
+                @if($entry->stint_plan_id)<a class="team-link" href="{{ route('team.manage.stint-plan', [$event, $entry->id]) }}">Open stint plan</a>@elseif(! $stintObstacle)<form method="post" action="{{ route('team.manage.stint-plan', [$event, $entry->id]) }}">@csrf<button class="team-link" type="submit">Start stint plan</button></form>@endif
                 @if($editable)<form method="post" action="{{ route('team.manage.entries.destroy', [$event, $entry->id]) }}">@csrf @method('delete')<button class="team-link" type="submit">Remove <span class="team-hidden">{{ $entry->name }}</span></button></form>@endif</li>
         @empty
             <li class="team-muted">No cars yet. Add one before choosing drivers.</li>
@@ -32,6 +33,8 @@
             <button class="button ghost" type="submit">Add car</button>
         </form>
     @endif
+
+    @if($stintObstacle && $event->entries->isNotEmpty())<p>{{ $stintObstacle }}</p>@endif
 
     <h3>Drivers</h3>
     <form method="post" action="{{ route('team.manage.line-up', $event) }}" class="enquiry-form">

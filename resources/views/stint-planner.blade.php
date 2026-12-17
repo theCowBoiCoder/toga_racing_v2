@@ -21,6 +21,7 @@
     <nav><a class="active" href="{{ route('stint-planner') }}">Stint Planner</a><a href="{{ route('gallery') }}">Gallery</a><a href="{{ route('news') }}">News</a><a href="{{ route('join') }}">Join us</a><a href="{{ route('partners') }}">Partner</a></nav>
 </header>
 
+@isset($handoff)<script id="planner-handoff" type="application/json">{!! json_encode($handoff, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>@endisset
 <main id="planner-app" data-template-url="{{ route('stint-planner.template') }}" data-publish-url="{{ route('stint-planner.publish') }}" data-discord-url="{{ route('stint-planner.discord') }}" data-availability-sync-url="{{ route('stint-planner.availability-sync') }}" data-share-configured="{{ config('services.stint_planner.share_key') ? 'true' : 'false' }}">
     <section class="planner-hero">
         <div>

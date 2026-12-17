@@ -65,6 +65,8 @@ Route::middleware(['team:manager', 'throttle:60,1'])->prefix('team/manage/{event
     Route::post('/confirm', 'confirm')->name('confirm');
     Route::post('/entries', 'addEntry')->name('entries.store');
     Route::delete('/entries/{entry}', 'removeEntry')->whereNumber('entry')->name('entries.destroy');
+    Route::get('/entries/{entry}/stint-plan', 'showStintPlan')->whereNumber('entry')->name('stint-plan');
+    Route::post('/entries/{entry}/stint-plan', 'startStintPlan')->whereNumber('entry');
     Route::put('/line-up', 'save')->name('line-up');
 });
 Route::get('/results', [RaceResultController::class, 'index'])->name('results');

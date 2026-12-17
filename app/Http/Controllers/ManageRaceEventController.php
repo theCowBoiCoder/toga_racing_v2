@@ -10,6 +10,7 @@ use App\Services\TeamEvents\PollSync;
 use App\Services\TeamEvents\RaceEventData;
 use App\Services\TeamEvents\RaceEvents;
 use App\Services\TeamEvents\Reminders;
+use App\Services\TeamEvents\StintHandoff;
 use App\Services\TeamEvents\TeamMember;
 use App\Services\TeamEvents\TeamRoster;
 use DateTimeZone;
@@ -45,7 +46,7 @@ class ManageRaceEventController extends Controller
         return redirect()->route('team.manage.show', $event)->with('team_status', 'Draft saved. Check the preview before you publish it.');
     }
 
-    public function show(RaceEvent $event, PollMessage $message, TeamRoster $roster): View
+    public function show(RaceEvent $event, PollMessage $message, TeamRoster $roster, StintHandoff $stints): View
     {
         $eligible = $event->isDraft() ? null : $roster->eligibleFor($event);
 
@@ -54,6 +55,7 @@ class ManageRaceEventController extends Controller
             'undelivered' => $event->notices()->where('state', 'failed')->latest('id')->limit(50)->get(),
             'names' => $eligible?->map(fn (TeamMember $member) => $member->name) ?? collect(),
             'embed' => $message->embed($event),
+            'stintObstacle' => $stints->obstacle($event),
             'summary' => $event->isDraft() ? null : AvailabilitySummary::for($event, $eligible),
         ]);
     }

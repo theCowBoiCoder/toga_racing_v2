@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\RaceEvent;
+use App\Models\StintPlan;
 use App\Services\TeamEvents\Actor;
 use App\Services\TeamEvents\LineUps;
+use App\Services\TeamEvents\StintHandoff;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 /** Manager-only. Access is enforced by the `team:manager` middleware. */
 class ManageLineUpController extends Controller
@@ -51,6 +54,20 @@ class ManageLineUpController extends Controller
         $count = $this->lineUps->save($event, $choices, (int) $data['line_up_version'], $this->actor($request));
 
         return $this->done($event, $count ? "Line-up saved. Telling {$count} ".str('driver')->plural($count).' privately.' : 'Nothing in the line-up changed.');
+    }
+
+    public function startStintPlan(Request $request, RaceEvent $event, int $entry, StintHandoff $handoff): RedirectResponse
+    {
+        $handoff->start($event, $entry, $this->actor($request));
+
+        return redirect()->route('team.manage.stint-plan', [$event, $entry]);
+    }
+
+    public function showStintPlan(RaceEvent $event, int $entry, StintHandoff $handoff): View
+    {
+        $plan = StintPlan::find($event->entries()->findOrFail($entry)->stint_plan_id) ?? abort(404);
+
+        return view('stint-planner', ['handoff' => $handoff->forPlanner($event, $plan)]);
     }
 
     private function done(RaceEvent $event, string $status): RedirectResponse
