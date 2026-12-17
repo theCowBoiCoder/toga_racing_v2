@@ -32,6 +32,8 @@ class RaceEvent extends Model
             'required_drivers' => 'integer',
             'confirmed_at' => 'immutable_datetime',
             'line_up_version' => 'integer',
+            'thread_requested_at' => 'immutable_datetime',
+            'thread_archived_at' => 'immutable_datetime',
             'poll_version' => 'integer',
             'content_version' => 'integer',
             'synced_version' => 'integer',

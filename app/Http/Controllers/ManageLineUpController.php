@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\RaceEvent;
 use App\Models\StintPlan;
 use App\Services\TeamEvents\Actor;
+use App\Services\TeamEvents\EventThreads;
 use App\Services\TeamEvents\LineUps;
 use App\Services\TeamEvents\StintHandoff;
 use Illuminate\Http\RedirectResponse;
@@ -54,6 +55,13 @@ class ManageLineUpController extends Controller
         $count = $this->lineUps->save($event, $choices, (int) $data['line_up_version'], $this->actor($request));
 
         return $this->done($event, $count ? "Line-up saved. Telling {$count} ".str('driver')->plural($count).' privately.' : 'Nothing in the line-up changed.');
+    }
+
+    public function startThread(Request $request, RaceEvent $event, EventThreads $threads): RedirectResponse
+    {
+        $threads->request($event, $this->actor($request));
+
+        return $this->done($event, 'Updating the discussion thread.');
     }
 
     public function startStintPlan(Request $request, RaceEvent $event, int $entry, StintHandoff $handoff): RedirectResponse

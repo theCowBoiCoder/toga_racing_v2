@@ -18,6 +18,8 @@ Lists are comma separated `id:label` pairs. The label is what managers see in me
 | `DISCORD_EVENT_CHANNEL_IDS` | Channels a poll may be posted to. The first is the default for slash commands. |
 | `TEAM_EVENTS_REMINDER_HOURS` | Hours before a deadline to remind drivers automatically. `0` turns this off. |
 | `TEAM_EVENTS_REMIND_PARTIAL` | Also remind drivers who answered only some dates. Default `true`. |
+| `TEAM_EVENTS_THREADS_ENABLED` | Lets managers open a private thread for a confirmed line-up. Default `false`. |
+| `DISCORD_EVENT_THREAD_CHANNEL_ID` | Channel for those threads. Defaults to the channel the poll was posted in. |
 | `TEAM_EVENTS_QUEUE_CONNECTION` | Queue connection for Discord work. Default `database`. |
 
 It also uses the existing `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and `DISCORD_REDIRECT_URI`. `APP_URL` must be the public address, because Discord messages link to it. If any role, server or enable setting is missing, nobody has access.
@@ -28,8 +30,9 @@ Run `php artisan config:cache` after changing settings if configuration is cache
 
 1. In the Developer Portal, turn on the bot's **Server Members Intent**. Without it, managers cannot see who has not answered and reminders are not sent.
 2. Give the bot View Channel, Send Messages and Embed Links in each poll channel. To notify drivers when a poll is posted, make the driver roles mentionable or give the bot permission to mention all roles.
-3. Keep the existing Interactions Endpoint URL (`/discord/interactions`) and OAuth redirect URL. Neither changes.
-4. Run `php artisan race-events:register-command`. It is safe to repeat, and needs repeating when roles, channels or simulators change. Add `--show` to see what would be sent.
+3. For discussion threads, also give it Create Private Threads, Send Messages in Threads and Manage Threads. Drivers need View Channel on that channel.
+4. Keep the existing Interactions Endpoint URL (`/discord/interactions`) and OAuth redirect URL. Neither changes.
+5. Run `php artisan race-events:register-command`. It is safe to repeat, and needs repeating when roles, channels or simulators change. Add `--show` to see what would be sent.
 
 Anyone can see `/race-event` in Discord, but only managers can use it. To hide it, restrict it under Server Settings → Integrations.
 
@@ -42,7 +45,7 @@ Anyone can see `/race-event` in Discord, but only managers can use it. To hide i
 
 **The current worker listens only to `emails`.** Until `discord` is added, polls stay on "Publishing". `compose.yaml` includes both processes for local use.
 
-The scheduler closes polls at their deadline, sends automatic reminders and catches up missed message updates. If it stops, late votes are still refused, because the deadline is checked on every vote.
+The scheduler closes polls at their deadline, sends automatic reminders, catches up missed message updates and archives threads a day after each race. If it stops, late votes are still refused, because the deadline is checked on every vote.
 
 ## When something goes wrong
 

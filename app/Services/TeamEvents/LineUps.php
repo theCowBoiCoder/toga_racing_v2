@@ -152,6 +152,7 @@ class LineUps
             if ($changes !== []) {
                 $event->update(['line_up_version' => $newVersion]);
                 $this->events->audit($event, 'line_up_changed', $actor, ['changes' => $changes]);
+                EventThreads::queue($event);
             }
 
             return count($changes);
@@ -170,6 +171,7 @@ class LineUps
             $this->events->audit($event, $accepts ? 'place_accepted' : 'withdrew', $driver->actor());
             if (! $accepts) {
                 $event->increment('line_up_version');
+                EventThreads::queue($event);
                 $this->notices->queue($event, 'withdrawal', "v{$event->line_up_version}", $event->created_by_discord_id,
                     PollMessage::text($driver->name)." has withdrawn from {$this->title($event, $slot)}.", mayUseChannel: false);
             }

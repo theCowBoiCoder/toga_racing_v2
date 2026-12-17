@@ -32,6 +32,10 @@ return [
     // Whether someone who has answered some dates but not all is reminded too.
     'remind_partial' => (bool) env('TEAM_EVENTS_REMIND_PARTIAL', true),
 
+    // Optional private thread per confirmed event. Uses the event's own channel unless one is set here.
+    'threads_enabled' => (bool) env('TEAM_EVENTS_THREADS_ENABLED', false),
+    'thread_channel' => (string) env('DISCORD_EVENT_THREAD_CHANNEL_ID', ''),
+
     'simulators' => ['iRacing', 'Le Mans Ultimate', 'Assetto Corsa Competizione'],
 
     'race_types' => ['sprint' => 'Sprint', 'endurance' => 'Endurance', 'championship' => 'Championship'],

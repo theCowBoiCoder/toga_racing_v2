@@ -80,6 +80,7 @@ class RaceEvents
             $event->update(['status' => RaceEventStatus::Cancelled, 'cancelled_at' => now()]);
             $this->audit($event, 'cancelled', $actor);
             $this->sync->queue($event);
+            EventThreads::queue($event);
 
             $expecting = $event->responses()->valid()->where('status', '!=', Availability::Unavailable->value)->pluck('discord_user_id')
                 ->merge($event->selections()->active()->pluck('discord_user_id'))->unique();

@@ -64,4 +64,19 @@
             @if($editable && $people->isNotEmpty())<button class="button" type="submit">Save line-up</button>@endif
         </fieldset>
     </form>
+
+    @if(\App\Services\TeamEvents\EventThreads::isEnabled() && ! $event->isCancelled())
+        <h3>Discord discussion thread</h3>
+        @if($event->thread_error)<p class="team-error"><b>The last update failed:</b> {{ $event->thread_error }}</p>@endif
+        @if($event->thread_archived_at)
+            <p>The thread has been archived.</p>
+        @elseif($event->thread_id && ! $event->thread_error)
+            <p>A private thread is open for the line-up. People are added and removed as it changes.</p>
+        @elseif($event->thread_requested_at && ! $event->thread_error)
+            <p>The thread is being created.</p>
+        @else
+            <p>Creates a private discussion thread and adds everyone in the line-up.</p>
+            <form method="post" action="{{ route('team.manage.thread', $event) }}">@csrf<button class="button ghost" type="submit">{{ $event->thread_requested_at ? 'Try again' : 'Create thread' }}</button></form>
+        @endif
+    @endif
 </section>
