@@ -9,6 +9,7 @@ use App\Http\Controllers\RaceResultController;
 use App\Http\Controllers\StintPlanController;
 use App\Http\Controllers\TeamEventController;
 use App\Services\InstagramFeed;
+use App\Services\TeamEvents\TeamAccess;
 use Illuminate\Support\Facades\Route;
 
 $drivers = fn () => collect([
@@ -34,7 +35,7 @@ Route::post('/discord/interactions', DiscordInteractionController::class)->middl
 Route::get('/auth/discord', [DiscordAuthController::class, 'redirect'])->middleware('throttle:20,1')->name('discord.login');
 Route::get('/auth/discord/callback', [DiscordAuthController::class, 'callback'])->middleware('throttle:20,1')->name('discord.callback');
 Route::post('/auth/discord/logout', [DiscordAuthController::class, 'logout'])->name('discord.logout');
-Route::view('/team/sign-in', 'team.sign-in')->name('team.sign-in');
+Route::get('/team/sign-in', fn (TeamAccess $access) => $access->isConfigured() ? view('team.sign-in') : abort(404))->name('team.sign-in');
 Route::middleware('team:member')->prefix('team')->name('team.')->controller(TeamEventController::class)->group(function () {
     Route::get('/events', 'index')->name('events');
     Route::get('/events/{event}', 'show')->name('events.show');

@@ -13,7 +13,7 @@ return [
     'enabled' => (bool) env('TEAM_EVENTS_ENABLED', false),
 
     // A second switch for anything posted to Discord, so drafts can be tried without reaching drivers.
-    'publishing_enabled' => (bool) env('TEAM_EVENTS_PUBLISHING_ENABLED', false),
+    'publishing_enabled' => env('TEAM_EVENTS_ENABLED', false) && env('TEAM_EVENTS_PUBLISHING_ENABLED', false),
 
     // Jobs run on the "discord" queue of this connection.
     'queue_connection' => env('TEAM_EVENTS_QUEUE_CONNECTION', 'database'),

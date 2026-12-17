@@ -27,12 +27,32 @@ services:
       DISCORD_RACE_RESULTS_CHANNEL_ID: ${DISCORD_RACE_RESULTS_CHANNEL_ID:-1538240961375633559}
       DISCORD_STINT_CHANNEL_ID: ${DISCORD_STINT_CHANNEL_ID:-}
       STINT_PLANNER_SHARE_KEY: ${STINT_PLANNER_SHARE_KEY:-}
+      TEAM_EVENTS_ENABLED: ${TEAM_EVENTS_ENABLED:-false}
+      TEAM_EVENTS_PUBLISHING_ENABLED: ${TEAM_EVENTS_PUBLISHING_ENABLED:-false}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
+      DISCORD_EVENT_MANAGER_ROLE_IDS: ${DISCORD_EVENT_MANAGER_ROLE_IDS:-}
+      DISCORD_DRIVER_ROLE_IDS: ${DISCORD_DRIVER_ROLE_IDS:-}
+      DISCORD_EVENT_CHANNEL_IDS: ${DISCORD_EVENT_CHANNEL_IDS:-}
+      TEAM_EVENTS_REMINDER_HOURS: ${TEAM_EVENTS_REMINDER_HOURS:-0}
+      TEAM_EVENTS_REMIND_PARTIAL: ${TEAM_EVENTS_REMIND_PARTIAL:-true}
     restart: unless-stopped
 
   queue:
     build: .
     container_name: toga-racing-v2-queue
-    command: php artisan queue:work database --queue=emails --sleep=1 --tries=3 --timeout=30
+    command: php artisan queue:work database --queue=emails,discord --sleep=1 --tries=3 --timeout=30
+    volumes:
+      - .:/var/www/html
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      LOG_CHANNEL: stderr
+    restart: unless-stopped
+
+  scheduler:
+    build: .
+    container_name: toga-racing-v2-scheduler
+    command: php artisan schedule:work
     volumes:
       - .:/var/www/html
     environment:

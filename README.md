@@ -69,3 +69,7 @@ DISCORD_RESULTS_ADMIN_USER_ID=321560062231314443
 ```
 
 Add the exact `DISCORD_REDIRECT_URI` value to the OAuth2 redirect URLs for the same Discord application in the Discord Developer Portal. The existing bot token and public key configuration remain responsible for result notifications and signed approval-button interactions.
+
+## Team events and driver availability
+
+Race availability polls in Discord and on the website. Off by default. See [docs/team-events.md](docs/team-events.md) for setup, required processes, troubleshooting and the pilot checklist.

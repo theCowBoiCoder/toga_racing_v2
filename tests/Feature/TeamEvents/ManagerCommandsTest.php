@@ -88,9 +88,9 @@ class ManagerCommandsTest extends TeamEventsTestCase
 
     public function test_events_are_suggested_by_name(): void
     {
-        RaceEvent::factory()->create(['name' => 'Monza 100']);
+        $monza = RaceEvent::factory()->create(['name' => 'Monza 100']);
         RaceEvent::factory()->create();
-        $this->assertSame(['#1 Monza 100 (Draft)'], array_column($this->suggest('100', self::MANAGER), 'name'));
+        $this->assertSame(["#{$monza->id} Monza 100 (Draft)"], array_column($this->suggest('100', self::MANAGER), 'name'));
         $this->assertCount(2, $this->suggest('', self::MANAGER));
         $this->assertDatabaseCount('discord_interaction_receipts', 0);
     }
