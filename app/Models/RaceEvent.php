@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\PublishState;
 use App\Enums\RaceEventStatus;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -53,6 +55,14 @@ class RaceEvent extends Model
     public static function withLock(int $id, callable $callback): mixed
     {
         return DB::transaction(fn () => $callback(self::query()->lockForUpdate()->findOrFail($id)));
+    }
+
+    /** Published and not over: polls still open, and races still to come. Allows a day for finishing up. */
+    #[Scope]
+    protected function current(Builder $query): void
+    {
+        $query->whereIn('status', [RaceEventStatus::Open, RaceEventStatus::Closed])
+            ->whereHas('slots', fn ($slots) => $slots->where('starts_at', '>=', now()->subDay()));
     }
 
     public function slots(): HasMany

@@ -2,10 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Discord\DiscordApi;
 use App\Services\Discord\DiscordApiException;
+use App\Services\TeamEvents\CommandRegistration;
 use App\Services\TeamEvents\ManagerCommands;
-use App\Services\TeamEvents\TeamAccess;
 use Illuminate\Console\Command;
 
 class RegisterRaceEventCommand extends Command
@@ -14,23 +13,21 @@ class RegisterRaceEventCommand extends Command
 
     protected $description = 'Create or update the /race-event command in the configured Discord server';
 
-    public function handle(DiscordApi $discord, TeamAccess $access): int
+    public function handle(CommandRegistration $command): int
     {
-        $definition = ManagerCommands::definition();
         if ($this->option('show')) {
-            $this->line(json_encode($definition, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+            $this->line(json_encode(ManagerCommands::definition(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
             return self::SUCCESS;
         }
-        if (! $access->isConfigured() || ! config('services.discord.client_id')) {
-            $this->error('Set DISCORD_CLIENT_ID and every team events setting first.');
+        if (! $command->isPossible()) {
+            $this->error('Set DISCORD_CLIENT_ID and the server and manager role settings first.');
 
             return self::FAILURE;
         }
 
         try {
-            // Creating a command whose name exists updates it, and leaves the bot's other commands alone.
-            $discord->request('post', 'applications/'.config('services.discord.client_id').'/guilds/'.config('team_events.guild_id').'/commands', $definition);
+            $command->register();
         } catch (DiscordApiException $exception) {
             $this->error($exception->getMessage());
 

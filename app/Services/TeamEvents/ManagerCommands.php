@@ -41,14 +41,15 @@ class ManagerCommands
     /** @return array<string, mixed> the definition registered with Discord */
     public static function definition(): array
     {
-        $choices = fn (array $items) => array_map(fn ($name, $value) => ['name' => mb_substr((string) $name, 0, 100), 'value' => (string) $value], $items, array_keys($items));
+        $settings = app(SimulatorSettings::class);
+        $choices = fn (array $items) => array_map(fn ($name, $value) => ['name' => mb_substr((string) $name, 0, 100), 'value' => (string) $value], $items = array_slice($items, 0, SimulatorSettings::MAX_ACTIVE, true), array_keys($items));
         $same = fn (array $names) => array_combine($names, $names);
         $text = fn (string $name, string $description, array $extra = []) => ['type' => 3, 'name' => $name, 'description' => $description] + $extra;
         $number = fn (string $name, string $description, int $max) => ['type' => 4, 'name' => $name, 'description' => $description, 'min_value' => 1, 'max_value' => $max];
 
         $main = [
             $text('name', 'Event name', ['max_length' => 180]),
-            $text('simulator', 'Simulator', ['choices' => $choices($same(config('team_events.simulators')))]),
+            $text('simulator', 'Simulator', ['choices' => $choices($same($settings->activeNames()))]),
             $text('type', 'Race type', ['choices' => $choices(config('team_events.race_types'))]),
             $text('track', 'Track', ['max_length' => 160]),
             $text('classes', 'Car classes, separated by commas. For example: GT3, LMP2'),
@@ -59,8 +60,8 @@ class ManagerCommands
             $number('length', 'Race length in minutes', 10080),
             $number('drivers-needed', 'How many drivers the race needs', 100),
             $text('timezone', 'Timezone for the dates. Default '.config('team_events.default_timezone')),
-            $text('channel', 'Where to post the poll, unless the simulator has its own channel', ['choices' => $choices(array_column(config('team_events.channels'), 'label', 'id'))]),
-            $text('audience', 'Limit responses to one driver role, unless the simulator has its own', ['choices' => $choices(array_column(config('team_events.driver_roles'), 'label', 'id'))]),
+            $text('channel', 'Where to post the poll, unless the simulator has its own channel', ['choices' => $choices(array_column($settings->channels(), 'label', 'id'))]),
+            $text('audience', 'Limit responses to one driver role, unless the simulator has its own', ['choices' => $choices(array_column($settings->driverRoles(), 'label', 'id'))]),
         ];
         $event = $text('event', 'Start typing the event name', ['required' => true, 'autocomplete' => true]);
         $subcommand = fn (string $name, string $description, array $options = []) => ['type' => 1, 'name' => $name, 'description' => $description, 'options' => $options];
@@ -105,8 +106,7 @@ class ManagerCommands
         return $this->guarded($member, fn () => match ($subcommand) {
             'create' => $this->draftReply($this->events->createDraft(RaceEventData::fromInput($this->input($options, [
                 'timezone' => config('team_events.default_timezone'),
-                // Never another simulator's channel.
-                'discord_channel_id' => collect(config('team_events.channels'))->first(fn (array $channel) => ! in_array(mb_strtolower($channel['label']), array_map(mb_strtolower(...), config('team_events.simulators')), true))['id'] ?? null,
+                'discord_channel_id' => app(SimulatorSettings::class)->defaultChannelId(),
             ])), $member->actor()), 'Draft saved. Nothing has been posted yet.'),
             'edit' => $this->edit($event(), $options, $member),
             'list' => $this->list(),
@@ -152,7 +152,7 @@ class ManagerCommands
         if (array_diff_key($options, ['event' => true]) === []) {
             return InteractionReply::privately('Fill in the options you want to change, or edit everything on the website.', ['components' => [$this->row($this->link('Edit on the website', route('team.manage.edit', $event)))]]);
         }
-        $event = $this->events->update($event, RaceEventData::fromInput($this->input($options, RaceEventData::toInput($event))), $member->actor());
+        $event = $this->events->update($event, RaceEventData::fromInput($this->input($options, RaceEventData::toInput($event)), $event), $member->actor());
 
         return $event->isDraft()
             ? $this->draftReply($event, 'Draft updated.')

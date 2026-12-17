@@ -98,6 +98,7 @@ class RaceEvents
         return DB::transaction(function () use ($event, $actor) {
             $copy = RaceEvent::create([
                 ...$event->only(['name', 'simulator', 'race_type', 'track', 'duration_minutes', 'timezone', 'response_deadline_at', 'required_drivers', 'discord_channel_id', 'audience_role_id']),
+                ...app(SimulatorSettings::class)->routing($event->simulator),
                 ...$this->creator($actor),
             ]);
             $copy->slots()->createMany($event->slots->map->only('starts_at')->all());

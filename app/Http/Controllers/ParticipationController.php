@@ -8,6 +8,7 @@ use App\Models\RaceEventParticipant;
 use App\Models\RaceEventResponse;
 use App\Models\RaceEventSelection;
 use App\Services\TeamEvents\Participation;
+use App\Services\TeamEvents\SimulatorSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Manager-only. Access is enforced by the `team:manager` middleware. */
 class ParticipationController extends Controller
 {
-    public function __construct(private readonly Participation $participation) {}
+    public function __construct(private readonly Participation $participation, private readonly SimulatorSettings $simulators) {}
 
     public function index(Request $request): View
     {
@@ -27,6 +28,7 @@ class ParticipationController extends Controller
 
         return view('team.manage.participation', [
             'filters' => $filters,
+            'simulators' => $this->simulators->all()->pluck('name'),
             'events' => $events,
             'rows' => $events->getCollection()->mapWithKeys(fn (RaceEvent $event) => [$event->id => $this->participation->rows($event, $filters)]),
             'classes' => RaceEventClass::withTrashed()->distinct()->orderBy('name')->pluck('name'),
@@ -72,7 +74,7 @@ class ParticipationController extends Controller
     private function filters(Request $request): array
     {
         return $request->validate([
-            'simulator' => ['nullable', Rule::in(config('team_events.simulators'))],
+            'simulator' => ['nullable', Rule::in($this->simulators->all()->pluck('name'))],
             'class' => ['nullable', 'string', 'max:60'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],

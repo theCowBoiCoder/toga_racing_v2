@@ -54,13 +54,21 @@ class TeamAccessTest extends TeamEventsTestCase
 
     public function test_access_fails_closed_when_configuration_is_missing(): void
     {
-        foreach (['enabled' => false, 'guild_id' => '', 'manager_roles' => [], 'driver_roles' => []] as $key => $value) {
+        foreach (['enabled' => false, 'guild_id' => '', 'manager_roles' => []] as $key => $value) {
             $original = config("team_events.{$key}");
             config()->set("team_events.{$key}", $value);
             $this->signedInAs(self::MANAGER)->get('/_test/manager')->assertNotFound();
             $this->assertStringContainsString('Only TOGA Racing team members', $this->press(self::MANAGER, 'race:x')->json('data.content'));
             config()->set("team_events.{$key}", $original);
         }
+    }
+
+    public function test_without_driver_roles_only_managers_have_access(): void
+    {
+        config()->set('team_events.driver_roles', []);
+        $this->signedInAs(self::MANAGER)->get('/_test/manager')->assertOk();
+        $this->signedInAs(self::DRIVER)->get('/_test/member')->assertForbidden();
+        $this->assertDenied($this->press(self::DRIVER, 'race:x'));
     }
 
     public function test_signing_in_returns_to_the_page_that_was_requested(): void

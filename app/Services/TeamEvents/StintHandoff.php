@@ -15,12 +15,12 @@ use Illuminate\Validation\ValidationException;
  */
 class StintHandoff
 {
-    /** Event simulator => stint planner simulator. */
+    /** Event simulator => stint planner simulator. A renamed simulator is recognised by its original name. */
     private const SIMULATORS = ['iRacing' => 'iRacing', 'Le Mans Ultimate' => 'LMU'];
 
     private const MAX_DRIVERS = 20;
 
-    public function __construct(private readonly RaceEvents $events) {}
+    public function __construct(private readonly RaceEvents $events, private readonly SimulatorSettings $simulators) {}
 
     /** Null when a plan can be started, otherwise why not. */
     public function obstacle(RaceEvent $event): ?string
@@ -29,7 +29,7 @@ class StintHandoff
             $event->isCancelled() => 'This event has been cancelled.',
             ! $event->confirmedSlot => 'Confirm a date first.',
             $event->race_type !== 'endurance' => 'Stint plans are for endurance races.',
-            ! isset(self::SIMULATORS[$event->simulator]) => "The stint planner does not support {$event->simulator} yet.",
+            $this->plannerSimulator($event) === null => "The stint planner does not support {$event->simulator} yet.",
             default => null,
         };
     }
@@ -56,7 +56,7 @@ class StintHandoff
                 'availability_token' => (string) Str::uuid(),
                 'plan' => [
                     'event' => mb_substr($event->name.($event->entries()->count() > 1 ? " · {$entry->name}" : ''), 0, 160),
-                    'sim' => self::SIMULATORS[$event->simulator],
+                    'sim' => $this->plannerSimulator($event),
                     'car' => (string) $entry->car,
                     'class' => $entry->raceClass->name,
                     'track' => $event->track,
@@ -87,6 +87,11 @@ class StintHandoff
             'plan' => $plan->plan,
             'availability_url' => route('stint-availability', $plan->availability_token),
         ];
+    }
+
+    private function plannerSimulator(RaceEvent $event): ?string
+    {
+        return self::SIMULATORS[$this->simulators->find($event->simulator)?->original_name ?? $event->simulator] ?? null;
     }
 
     /** @return list<string> drivers first, then reserves, with namesakes told apart because the planner goes by name */
