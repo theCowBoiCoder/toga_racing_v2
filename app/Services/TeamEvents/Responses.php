@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Services\TeamEvents;
+
+use App\Enums\Availability;
+use App\Models\RaceEvent;
+use App\Models\RaceEventResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/** The only writer of driver responses, shared by Discord and the website. */
+class Responses
+{
+    /**
+     * @param  list<int>|null  $classIds  null keeps the preferences already saved
+     * @param  int  $pollVersion  the version of the poll the driver was looking at
+     * @param  int|null  $actedAtMs  when the driver acted; an older action never replaces a newer one
+     */
+    public function record(
+        int $eventId,
+        int $slotId,
+        Actor $driver,
+        Availability $status,
+        ?array $classIds,
+        int $pollVersion,
+        ?int $actedAtMs = null,
+    ): RaceEventResponse {
+        $actedAtMs ??= (int) now()->getTimestampMs();
+
+        return DB::transaction(function () use ($eventId, $slotId, $driver, $status, $classIds, $pollVersion, $actedAtMs) {
+            $event = RaceEvent::query()->lockForUpdate()->findOrFail($eventId);
+            if (! $event->acceptsResponses()) {
+                $this->refuse('This poll is closed, so your response was not changed.');
+            }
+            if ($event->poll_version !== $pollVersion) {
+                $this->refuse('This event has changed since you opened it. Check the latest details and respond again.');
+            }
+
+            $slot = $event->slots()->find($slotId);
+            if (! $slot) {
+                $this->refuse('That date and time is not part of this event.');
+            }
+            if ($slot->hasStarted()) {
+                $this->refuse('That date and time has already passed.');
+            }
+
+            if ($classIds !== null) {
+                $classIds = array_values(array_unique($classIds));
+                if ($event->classes()->whereKey($classIds)->count() !== count($classIds)) {
+                    $this->refuse('Choose classes that belong to this event.');
+                }
+            }
+
+            $response = $slot->responses()->where('discord_user_id', $driver->discordId)->first();
+            if ($response && $response->acted_at_ms > $actedAtMs) {
+                return $response;
+            }
+            $response ??= $slot->responses()->make(['race_event_id' => $event->id, 'discord_user_id' => $driver->discordId]);
+
+            $response->fill([
+                'discord_name' => mb_substr($driver->name, 0, 120),
+                'status' => $status,
+                'acted_at_ms' => $actedAtMs,
+                'invalidated_at' => null,
+            ])->save();
+
+            if ($status === Availability::Unavailable) {
+                $classIds = [];
+            }
+            if ($classIds !== null) {
+                $response->classes()->syncWithPivotValues($classIds, ['race_event_id' => $event->id]);
+            }
+
+            return $response;
+        });
+    }
+
+    private function refuse(string $message): never
+    {
+        throw ValidationException::withMessages(['response' => $message]);
+    }
+}
