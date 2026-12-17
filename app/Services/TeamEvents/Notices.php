@@ -106,6 +106,7 @@ class Notices
     {
         return match ($notice->kind) {
             'changed' => $notice->event->acceptsResponses(),
+            'reminder' => $notice->event->acceptsResponses() && $notice->event->isWaitingFor($notice->discord_user_id),
             default => true,
         };
     }

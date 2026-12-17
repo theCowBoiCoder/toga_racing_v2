@@ -55,6 +55,7 @@ Route::middleware('team:manager')->prefix('team/manage')->name('team.manage.')->
         Route::post('/{event}/cancel', 'cancel')->name('cancel');
         Route::post('/{event}/duplicate', 'duplicate')->name('duplicate');
         Route::post('/{event}/sync', 'sync')->name('sync');
+        Route::post('/{event}/remind', 'remind')->name('remind');
     });
 });
 Route::get('/results', [RaceResultController::class, 'index'])->name('results');

@@ -2,6 +2,7 @@
 
 use App\Services\TeamEvents\PollSync;
 use App\Services\TeamEvents\RaceEvents;
+use App\Services\TeamEvents\Reminders;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,10 @@ Artisan::command('race-events:sync-messages', function (PollSync $sync) {
     $this->info("Queued {$sync->queueOverdue()} message updates.");
 })->purpose('Update Discord poll messages that have fallen behind');
 
+Artisan::command('race-events:send-reminders', function (Reminders $reminders) {
+    $this->info("Queued {$reminders->sendDue()} reminders.");
+})->purpose('Remind drivers who have not answered polls that close soon');
+
 Artisan::command('race-events:prune-receipts', function () {
     DB::table('discord_interaction_receipts')->where('received_at', '<', now()->subDay())->delete();
 })->purpose('Forget Discord interactions too old to be replayed');
@@ -26,5 +31,6 @@ Artisan::command('race-events:prune-receipts', function () {
 Schedule::when(fn () => (bool) config('team_events.enabled'))->group(function () {
     Schedule::command('race-events:close-expired')->everyMinute()->withoutOverlapping(10);
     Schedule::command('race-events:sync-messages')->everyFiveMinutes()->withoutOverlapping(10);
+    Schedule::command('race-events:send-reminders')->everyFiveMinutes()->withoutOverlapping(10);
     Schedule::command('race-events:prune-receipts')->daily();
 });

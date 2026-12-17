@@ -106,6 +106,15 @@ class RaceEvent extends Model
         return $this->isOpen() && ! $this->deadlineHasPassed();
     }
 
+    /** Whether this driver still has an upcoming date to answer. Saying "unavailable" is an answer. */
+    public function isWaitingFor(string $discordId): bool
+    {
+        $upcoming = $this->slots()->where('starts_at', '>', now())->pluck('id');
+        $answered = $this->responses()->valid()->where('discord_user_id', $discordId)->whereIn('race_event_slot_id', $upcoming)->count();
+
+        return $upcoming->isNotEmpty() && (config('team_events.remind_partial') ? $answered < $upcoming->count() : $answered === 0);
+    }
+
     public function local(CarbonInterface $instant): CarbonInterface
     {
         return $instant->setTimezone($this->timezone);

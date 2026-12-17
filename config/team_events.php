@@ -26,6 +26,12 @@ return [
     // Channels a manager may publish polls to.
     'channels' => $ids('DISCORD_EVENT_CHANNEL_IDS'),
 
+    // Hours before the deadline to remind drivers automatically. 0 leaves reminders to managers.
+    'reminder_hours' => (int) env('TEAM_EVENTS_REMINDER_HOURS', 0),
+
+    // Whether someone who has answered some dates but not all is reminded too.
+    'remind_partial' => (bool) env('TEAM_EVENTS_REMIND_PARTIAL', true),
+
     'simulators' => ['iRacing', 'Le Mans Ultimate', 'Assetto Corsa Competizione'],
 
     'race_types' => ['sprint' => 'Sprint', 'endurance' => 'Endurance', 'championship' => 'Championship'],

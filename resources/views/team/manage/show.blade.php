@@ -6,6 +6,7 @@
 @section('content')
     <div class="team-actions">
         @if($event->isEditable() || $event->acceptsResponses())<a class="button ghost" href="{{ route('team.manage.edit', $event) }}">{{ $event->isDraft() ? 'Edit draft' : 'Edit event' }}</a>@endif
+        @if($event->acceptsResponses())<form method="post" action="{{ route('team.manage.remind', $event) }}" data-confirm="Send a private reminder to each driver who still has a date to answer?">@csrf<button class="button" type="submit">Remind drivers</button></form>@endif
         @if($event->isOpen())<form method="post" action="{{ route('team.manage.close', $event) }}" data-confirm="Close this poll? Drivers will not be able to respond or change their answers.">@csrf<button class="button ghost" type="submit">Close poll</button></form>@endif
         <form method="post" action="{{ route('team.manage.duplicate', $event) }}">@csrf<button class="button ghost" type="submit">Duplicate</button></form>
         @if(!$event->isCancelled())<form method="post" action="{{ route('team.manage.cancel', $event) }}" data-confirm="Cancel this event? Drivers who said they could race will be told.">@csrf<button class="button ghost" type="submit">Cancel event</button></form>@endif

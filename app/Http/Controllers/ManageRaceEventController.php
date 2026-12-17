@@ -9,6 +9,7 @@ use App\Services\TeamEvents\PollPublisher;
 use App\Services\TeamEvents\PollSync;
 use App\Services\TeamEvents\RaceEventData;
 use App\Services\TeamEvents\RaceEvents;
+use App\Services\TeamEvents\Reminders;
 use App\Services\TeamEvents\TeamMember;
 use App\Services\TeamEvents\TeamRoster;
 use DateTimeZone;
@@ -120,6 +121,14 @@ class ManageRaceEventController extends Controller
         RaceEvent::withLock($event->id, fn (RaceEvent $event) => $sync->queue($event));
 
         return redirect()->route('team.manage.show', $event)->with('team_status', 'Updating the Discord message.');
+    }
+
+    public function remind(Request $request, RaceEvent $event, Reminders $reminders): RedirectResponse
+    {
+        $count = $reminders->sendNow($event, $this->member($request)->actor());
+
+        return redirect()->route('team.manage.show', $event)
+            ->with('team_status', $count ? "Reminding {$count} ".str('driver')->plural($count).'.' : 'Nobody needs reminding right now.');
     }
 
     private function form(RaceEvent $event, array $input): View
