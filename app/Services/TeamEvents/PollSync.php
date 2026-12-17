@@ -22,6 +22,15 @@ class PollSync
         SyncRaceEventMessage::dispatch($event->id);
     }
 
+    /** Picks up messages left behind, for instance after a worker was restarted. Permanent failures wait for a manager. */
+    public function queueOverdue(): int
+    {
+        return RaceEvent::whereNotNull('discord_message_id')->whereNull('sync_error')
+            ->whereColumn('synced_version', '<', 'content_version')
+            ->where('updated_at', '<', now()->subMinutes(5))
+            ->pluck('id')->each(fn (int $id) => SyncRaceEventMessage::dispatch($id))->count();
+    }
+
     /** @throws DiscordApiException when the edit is worth trying again */
     public function push(int $eventId): void
     {

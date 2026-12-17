@@ -6,6 +6,7 @@ use App\Models\RaceEvent;
 use App\Services\TeamEvents\AvailabilitySummary;
 use App\Services\TeamEvents\PollMessage;
 use App\Services\TeamEvents\PollPublisher;
+use App\Services\TeamEvents\PollSync;
 use App\Services\TeamEvents\RaceEventData;
 use App\Services\TeamEvents\RaceEvents;
 use App\Services\TeamEvents\TeamMember;
@@ -45,16 +46,20 @@ class ManageRaceEventController extends Controller
 
     public function show(RaceEvent $event, PollMessage $message, TeamRoster $roster): View
     {
+        $eligible = $event->isDraft() ? null : $roster->eligibleFor($event);
+
         return view('team.manage.show', [
             'event' => $event,
+            'undelivered' => $event->notices()->where('state', 'failed')->latest('id')->limit(50)->get(),
+            'names' => $eligible?->map(fn (TeamMember $member) => $member->name) ?? collect(),
             'embed' => $message->embed($event),
-            'summary' => $event->isDraft() ? null : AvailabilitySummary::for($event, $roster->eligibleFor($event)),
+            'summary' => $event->isDraft() ? null : AvailabilitySummary::for($event, $eligible),
         ]);
     }
 
     public function edit(RaceEvent $event): View|RedirectResponse
     {
-        if (! $event->isEditable()) {
+        if (! $event->isEditable() && ! $event->acceptsResponses()) {
             return redirect()->route('team.manage.show', $event);
         }
 
@@ -68,25 +73,53 @@ class ManageRaceEventController extends Controller
         return redirect()->route('team.manage.show', $event)->with('team_status', 'Event saved.');
     }
 
-    public function publish(RaceEvent $event, PollPublisher $publisher): RedirectResponse
+    public function publish(Request $request, RaceEvent $event, PollPublisher $publisher): RedirectResponse
     {
-        $publisher->request($event);
+        $publisher->request($event, $this->member($request)->actor());
 
         return redirect()->route('team.manage.show', $event)->with('team_status', 'Publishing to Discord.');
     }
 
     public function confirmPosted(Request $request, RaceEvent $event, PollPublisher $publisher): RedirectResponse
     {
-        $publisher->confirmPosted($event, $request->validate(['message' => ['required', 'string', 'max:200']])['message']);
+        $publisher->confirmPosted($event, $request->validate(['message' => ['required', 'string', 'max:200']])['message'], $this->member($request)->actor());
 
         return redirect()->route('team.manage.show', $event)->with('team_status', 'Message linked. The poll is open.');
     }
 
-    public function confirmNotPosted(RaceEvent $event, PollPublisher $publisher): RedirectResponse
+    public function confirmNotPosted(Request $request, RaceEvent $event, PollPublisher $publisher): RedirectResponse
     {
-        $publisher->confirmNotPosted($event);
+        $publisher->confirmNotPosted($event, $this->member($request)->actor());
 
         return redirect()->route('team.manage.show', $event)->with('team_status', 'You can publish this event again.');
+    }
+
+    public function close(Request $request, RaceEvent $event): RedirectResponse
+    {
+        $this->events->close($event, $this->member($request)->actor());
+
+        return redirect()->route('team.manage.show', $event)->with('team_status', 'Poll closed. Drivers can no longer respond.');
+    }
+
+    public function cancel(Request $request, RaceEvent $event): RedirectResponse
+    {
+        $this->events->cancel($event, $this->member($request)->actor());
+
+        return redirect()->route('team.manage.show', $event)->with('team_status', 'Event cancelled.');
+    }
+
+    public function duplicate(Request $request, RaceEvent $event): RedirectResponse
+    {
+        $copy = $this->events->duplicate($event, $this->member($request)->actor());
+
+        return redirect()->route('team.manage.edit', $copy)->with('team_status', 'Copied to a new draft. Set the new dates before publishing.');
+    }
+
+    public function sync(RaceEvent $event, PollSync $sync): RedirectResponse
+    {
+        RaceEvent::withLock($event->id, fn (RaceEvent $event) => $sync->queue($event));
+
+        return redirect()->route('team.manage.show', $event)->with('team_status', 'Updating the Discord message.');
     }
 
     private function form(RaceEvent $event, array $input): View

@@ -23,18 +23,19 @@ class PollPublisher
         private readonly RaceEvents $events,
     ) {}
 
-    public function request(RaceEvent $event): void
+    public function request(RaceEvent $event, Actor $actor): void
     {
         if (! config('team_events.publishing_enabled')) {
             $this->refuse('Publishing to Discord is switched off.');
         }
 
-        RaceEvent::withLock($event->id, function (RaceEvent $event) {
+        RaceEvent::withLock($event->id, function (RaceEvent $event) use ($actor) {
             if ($event->publish_state?->isInFlight()) {
                 $this->refuse('This event is already being published.');
             }
             $this->events->assertCanOpen($event);
             $event->update(['publish_state' => PublishState::Queued, 'publish_error' => null]);
+            $this->events->audit($event, 'publish_requested', $actor);
             PublishRaceEvent::dispatch($event->id);
         });
     }
@@ -65,7 +66,7 @@ class PollPublisher
     }
 
     /** A manager found the message in Discord. Checks it really is this event's poll before linking it. */
-    public function confirmPosted(RaceEvent $event, string $messageIdOrLink): void
+    public function confirmPosted(RaceEvent $event, string $messageIdOrLink, Actor $actor): void
     {
         $this->assertUncertain($event);
         if (! preg_match('/(\d{15,22})\/?$/', trim($messageIdOrLink), $matches)) {
@@ -82,14 +83,16 @@ class PollPublisher
             $this->refuse('That message is not the poll for this event.');
         }
 
+        $this->events->audit($event, 'message_linked', $actor);
         $this->markPublished($event->id, $matches[1]);
     }
 
     /** A manager checked the channel and the message is not there, so the draft can be published again. */
-    public function confirmNotPosted(RaceEvent $event): void
+    public function confirmNotPosted(RaceEvent $event, Actor $actor): void
     {
-        RaceEvent::withLock($event->id, function (RaceEvent $event) {
+        RaceEvent::withLock($event->id, function (RaceEvent $event) use ($actor) {
             $this->assertUncertain($event);
+            $this->events->audit($event, 'confirmed_not_posted', $actor);
             $this->stop($event, PublishState::Failed, 'A manager confirmed the message was not posted.');
         });
     }

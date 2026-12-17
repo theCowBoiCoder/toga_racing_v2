@@ -100,3 +100,5 @@
 .team-count { display: inline-block; margin-right: 22px; }
 .team-count b { color: #ededed; }
 @media (max-width: 850px) { .team-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.team-log { line-height: 1.8; list-style: none; margin: 0; overflow-wrap: anywhere; padding: 0; }
+.team-log small { color: #c9c3da; }

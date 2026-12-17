@@ -6,6 +6,7 @@ use App\Enums\PublishState;
 use App\Enums\RaceEventStatus;
 use App\Jobs\PublishRaceEvent;
 use App\Models\RaceEvent;
+use App\Services\TeamEvents\AvailabilitySummary;
 use App\Services\TeamEvents\PollMessage;
 use App\Services\TeamEvents\PollPublisher;
 use Illuminate\Http\Client\ConnectionException;
@@ -54,7 +55,7 @@ class PublishPollTest extends TeamEventsTestCase
             $event->classes()->create(['name' => $index.str_repeat('_', 59)]);
         }
         $payload = app(PollMessage::class)->toPublish($event->fresh());
-        $embed = $payload['embeds'][0];
+        $embed = app(PollMessage::class)->embed($event->fresh(), AvailabilitySummary::for($event->fresh()));
 
         $this->assertLessThanOrEqual(256, mb_strlen($embed['title']));
         $this->assertLessThanOrEqual(25, count($embed['fields']));

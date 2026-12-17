@@ -9,6 +9,7 @@
         $slots = collect((array) old('slots', $input['slots']))->filter(fn ($slot) => is_array($slot))->values();
         $localInput = fn ($time) => str_replace(' ', 'T', (string) $time);
     @endphp
+    @if($event->isOpen())<p class="team-notice">This poll is live. Changing a date, class, simulator, track or race length sets aside the answers it affects, and those drivers are asked to respond again. Other answers are kept. The channel and audience are fixed.</p>@endif
     <form method="post" action="{{ $event->exists ? route('team.manage.update', $event) : route('team.manage.store') }}" class="enquiry-form team-form">
         @csrf
         @if($event->exists) @method('put') @endif

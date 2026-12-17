@@ -36,6 +36,7 @@ Route::post('/auth/discord/logout', [DiscordAuthController::class, 'logout'])->n
 Route::view('/team/sign-in', 'team.sign-in')->name('team.sign-in');
 Route::middleware('team:member')->prefix('team')->name('team.')->group(function () {
     Route::view('/events', 'team.events')->name('events');
+    Route::get('/events/{event}', fn () => view('team.events'))->name('events.show');
 });
 Route::middleware('team:manager')->prefix('team/manage')->name('team.manage.')->controller(ManageRaceEventController::class)->group(function () {
     Route::get('/', 'index')->name('index');
@@ -48,6 +49,10 @@ Route::middleware('team:manager')->prefix('team/manage')->name('team.manage.')->
         Route::post('/{event}/publish', 'publish')->name('publish');
         Route::post('/{event}/publish/posted', 'confirmPosted')->name('publish.posted');
         Route::post('/{event}/publish/not-posted', 'confirmNotPosted')->name('publish.not-posted');
+        Route::post('/{event}/close', 'close')->name('close');
+        Route::post('/{event}/cancel', 'cancel')->name('cancel');
+        Route::post('/{event}/duplicate', 'duplicate')->name('duplicate');
+        Route::post('/{event}/sync', 'sync')->name('sync');
     });
 });
 Route::get('/results', [RaceResultController::class, 'index'])->name('results');

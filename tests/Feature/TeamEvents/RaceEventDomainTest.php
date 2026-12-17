@@ -30,6 +30,7 @@ class RaceEventDomainTest extends TestCase
     {
         parent::setUp();
         $this->travelTo('2026-10-01 12:00:00');
+        config()->set('team_events.queue_connection', 'sync');
         config()->set('team_events.channels', [['id' => '600', 'label' => 'Race polls']]);
         $this->manager = new Actor('1000', 'Manager');
         $this->driver = new Actor('2000', 'Driver');

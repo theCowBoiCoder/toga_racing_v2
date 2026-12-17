@@ -64,6 +64,16 @@ class RaceEvent extends Model
         return $this->hasMany(RaceEventResponse::class);
     }
 
+    public function audits(): HasMany
+    {
+        return $this->hasMany(RaceEventAudit::class)->latest('id');
+    }
+
+    public function notices(): HasMany
+    {
+        return $this->hasMany(RaceEventNotice::class);
+    }
+
     public function isDraft(): bool
     {
         return $this->status === RaceEventStatus::Draft;

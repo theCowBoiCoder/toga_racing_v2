@@ -3,6 +3,7 @@
 namespace App\Services\TeamEvents;
 
 use App\Enums\Availability;
+use App\Enums\RaceEventStatus;
 use App\Models\RaceEvent;
 use Carbon\CarbonInterface;
 
@@ -32,7 +33,11 @@ class PollMessage
         }
 
         return [
-            'title' => '🏁 '.self::text($event->name, 180),
+            'title' => match ($event->status) {
+                RaceEventStatus::Closed => '🔒 Closed: ',
+                RaceEventStatus::Cancelled => '🚫 Cancelled: ',
+                default => '🏁 ',
+            }.self::text($event->name, 180),
             'description' => implode(' · ', $details),
             'color' => self::COLOR,
             'fields' => $fields,
@@ -56,9 +61,13 @@ class PollMessage
         ];
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return list<array<string, mixed>> nothing to press once the poll has ended */
     public function components(RaceEvent $event): array
     {
+        if (! $event->isDraft() && ! $event->acceptsResponses()) {
+            return [];
+        }
+
         $key = "{$event->id}:{$event->poll_version}";
         $answers = $event->slots->count() === 1
             ? array_map(fn (Availability $status) => [
