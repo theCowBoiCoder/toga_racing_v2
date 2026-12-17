@@ -66,10 +66,24 @@ class AvailabilitySummaryTest extends TeamEventsTestCase
         $this->answer('2000', $slot->id, Availability::Available, $this->event->classes->modelKeys());
 
         $edit = $this->discordCalls('PATCH', self::MESSAGE)[1];
-        $this->assertStringEndsWith("\n✅ 1 · Member 2000 (GT3, LMP2)\n🤔 0\n❌ 1 · Member 2001\nGT3 1 · LMP2 1", $edit['embeds'][0]['fields'][0]['value']);
-        $this->assertStringEndsWith("\n✅ 0\n🤔 0\n❌ 0\nGT3 0 · LMP2 0", $edit['embeds'][0]['fields'][1]['value']);
+        $this->assertStringEndsWith("\n✅ **1** · Member 2000 (GT3, LMP2)\n❌ **1** · Member 2001\nGT3: 1 · LMP2: 1", $edit['embeds'][0]['fields'][0]['value']);
+        $this->assertStringEndsWith("\nNo answers yet", $edit['embeds'][0]['fields'][1]['value']);
         $this->assertArrayNotHasKey('content', $edit->data());
         $this->assertSame($this->event->fresh()->content_version, $this->event->fresh()->synced_version);
+    }
+
+    public function test_a_poll_with_one_date_has_a_section_for_each_answer(): void
+    {
+        [$slot, $other] = $this->event->slots;
+        $other->delete();
+        $this->answer('2000', $slot->id, Availability::Available, $this->event->classes->modelKeys());
+        $this->answer('2001', $slot->id, Availability::Available);
+        $this->answer('2002', $slot->id, Availability::Unavailable);
+
+        $fields = collect(app(PollMessage::class)->embed($this->event->refresh(), AvailabilitySummary::for($this->event))['fields'])->pluck('value', 'name');
+        $this->assertSame("Member 2000 · GT3, LMP2\nMember 2001", $fields['✅ Available (2)']);
+        $this->assertSame(['–', 'Member 2002'], [$fields['🤔 Maybe (0)'], $fields['❌ Unavailable (1)']]);
+        $this->assertSame('GT3: 1 · LMP2: 1', $fields['Classes']);
     }
 
     public function test_names_stay_on_the_message_once_a_date_is_confirmed(): void
@@ -80,8 +94,8 @@ class AvailabilitySummaryTest extends TeamEventsTestCase
         $this->event->refresh()->update(['status' => 'closed', 'confirmed_slot_id' => $second->id]);
 
         $fields = app(PollMessage::class)->embed($this->event, AvailabilitySummary::for($this->event))['fields'];
-        $this->assertSame(['Confirmed date', 'Who said they could race'], array_column(array_slice($fields, 0, 2), 'name'));
-        $this->assertStringStartsWith('✅ 1 · Member 2001', $fields[1]['value']);
+        $this->assertSame('Confirmed date', $fields[0]['name']);
+        $this->assertSame('Member 2001', collect($fields)->pluck('value', 'name')['✅ Available (1)']);
         $this->assertStringNotContainsString('Member 2000', json_encode($fields));
     }
 
@@ -94,7 +108,7 @@ class AvailabilitySummaryTest extends TeamEventsTestCase
         }
         $this->event->refresh();
         foreach ($this->event->slots as $slot) {
-            foreach (range(1, 30) as $number) {
+            foreach (range(1, 90) as $number) {
                 $slot->responses()->create([
                     'race_event_id' => $this->event->id, 'discord_user_id' => (string) (5000 + $number), 'discord_name' => "[Driver] *{$number}* ".str_repeat('x', 80),
                     'status' => Availability::cases()[$number % 3], 'acted_at_ms' => 1,
@@ -102,10 +116,17 @@ class AvailabilitySummaryTest extends TeamEventsTestCase
             }
         }
 
-        $embed = app(PollMessage::class)->embed($this->event, AvailabilitySummary::for($this->event));
-        $this->assertLessThanOrEqual(1024, max(array_map(fn (array $field) => mb_strlen($field['value']), $embed['fields'])));
-        $this->assertLessThanOrEqual(6000, mb_strlen($embed['title'].$embed['description'].$embed['footer']['text']) + array_sum(array_map(fn (array $field) => mb_strlen($field['name'].$field['value']), $embed['fields'])));
-        $this->assertMatchesRegularExpression('/✅ 10 .*\+\d+ more/u', $embed['fields'][0]['value']);
+        $assertFits = function () {
+            $embed = app(PollMessage::class)->embed($this->event, AvailabilitySummary::for($this->event));
+            $this->assertLessThanOrEqual(25, count($embed['fields']));
+            $this->assertLessThanOrEqual(1024, max(array_map(fn (array $field) => mb_strlen($field['value']), $embed['fields'])));
+            $this->assertLessThanOrEqual(6000, mb_strlen($embed['title'].$embed['description'].$embed['footer']['text']) + array_sum(array_map(fn (array $field) => mb_strlen($field['name'].$field['value']), $embed['fields'])));
+            $this->assertMatchesRegularExpression('/\+\d+ more/', json_encode($embed['fields']));
+        };
+        $assertFits();
+        $this->event->update(['status' => 'closed', 'confirmed_slot_id' => $this->event->slots->first()->id]);
+        $this->event->refresh();
+        $assertFits();
     }
 
     public function test_quick_votes_share_one_queued_update(): void
