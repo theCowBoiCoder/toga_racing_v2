@@ -82,6 +82,7 @@ class PollMessage
             ['type' => 1, 'components' => $answers],
             ['type' => 1, 'components' => [
                 ['type' => 2, 'style' => 2, 'label' => 'My responses', 'custom_id' => "race:mine:{$key}"],
+                ['type' => 2, 'style' => 5, 'label' => 'Open on the website', 'url' => route('team.events.show', $event)],
             ]],
         ];
     }

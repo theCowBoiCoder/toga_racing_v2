@@ -5,6 +5,12 @@
         menu.setAttribute('aria-expanded', String(open));
     });
 
+    const clock = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
+    document.querySelectorAll('[data-local-time]').forEach((time) => {
+        time.title = `Event time: ${time.textContent}`;
+        time.textContent = clock.format(new Date(time.dateTime));
+    });
+
     const slots = document.querySelector('[data-slots]');
     if (slots) {
         const add = document.querySelector('[data-add-slot]');

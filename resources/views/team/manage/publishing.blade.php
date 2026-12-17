@@ -1,4 +1,4 @@
-@php($state = $event->publish_state)
+@php $state = $event->publish_state; @endphp
 @if($event->isDraft())
     @if($state === \App\Enums\PublishState::Uncertain)
         <section class="team-card team-warning">
