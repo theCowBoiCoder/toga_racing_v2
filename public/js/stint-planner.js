@@ -1,6 +1,10 @@
 (() => {
-    const storageKey = 'toga-racing-stint-planner-v1';
-    const planTokenKey = 'toga-racing-stint-plan-token-v1';
+    // Set when a manager opens the plan linked to a race event. It is stored separately, so it never replaces the planner's own saved plan.
+    const handoff = JSON.parse(document.getElementById('planner-handoff')?.textContent || 'null');
+    const storageSuffix = handoff ? `:${handoff.token}` : '';
+    const storageKey = `toga-racing-stint-planner-v1${storageSuffix}`;
+    const planTokenKey = `toga-racing-stint-plan-token-v1${storageSuffix}`;
+    if (handoff) localStorage.setItem(planTokenKey, handoff.token);
     const plannerRoot = document.getElementById('planner-app');
     const lmuSource = 'Official LMU Spa 2026 BoP reference';
     const iracingSource = 'Official iRacing car/manual reference';
@@ -55,7 +59,7 @@
         { sim: 'iRacing', name: 'Ligier JS P320', class: 'LMP3', capacity: null, unit: 'L', source: iracingSource },
     ];
 
-    const defaults = {
+    const defaults = handoff ? handoffState() : {
         event: '24h Spa', sim: 'iRacing', car: 'Ferrari 296 GT3', track: 'Spa-Francorchamps',
         raceDate: '2026-07-11', startTime: '13:45', raceMins: 1440, lapSecs: 138,
         fuelPerLap: 4, usableCapacity: 101, reserveLaps: 2, maxStint: 56, pitLoss: 60,
@@ -74,6 +78,21 @@
     let lastSchedule = [];
     let saveTimer;
 
+    // Anything the event does not know is left empty, so the planner asks for it instead of assuming a value.
+    function handoffState() {
+        const plan = handoff.plan;
+        const start = dateTimeInputValue(new Date(handoff.starts_at || `${plan.race_date}T${plan.start_time}:00`));
+        const car = cars.find((item) => item.sim === plan.sim && item.name === plan.car);
+        return {
+            event: plan.event, sim: plan.sim, car: car?.name || '', track: plan.track,
+            raceDate: start.slice(0, 10), startTime: start.slice(11, 16), raceMins: plan.race_mins ?? null,
+            lapSecs: plan.lap_secs ?? null, fuelPerLap: plan.fuel_per_lap ?? null, usableCapacity: plan.capacity ?? null,
+            reserveLaps: null, maxStint: null, pitLoss: null, drivers: [...plan.drivers],
+            assignments: plan.schedule.map((stint) => ({ driver: stint.driver || '', standby: stint.standby || '', notes: stint.notes || '' })),
+            availability: plan.availability, availabilitySubmitted: plan.availability_submitted,
+        };
+    }
+
     function loadState() {
         try {
             const stored = JSON.parse(localStorage.getItem(storageKey));
@@ -84,13 +103,14 @@
     }
 
     function selectedCar() {
-        return cars.find((item) => item.sim === state.sim && item.name === state.car) || cars.find((item) => item.sim === state.sim);
+        const chosen = cars.find((item) => item.sim === state.sim && item.name === state.car);
+        return chosen || (handoff ? undefined : cars.find((item) => item.sim === state.sim));
     }
 
     function populateCars() {
         const options = cars.filter((item) => item.sim === state.sim);
-        if (!options.some((item) => item.name === state.car)) state.car = options[0]?.name || '';
-        el('car').innerHTML = options.map((item) => `<option value="${escapeHtml(item.name)}">${escapeHtml(item.name)}</option>`).join('');
+        if (!options.some((item) => item.name === state.car)) state.car = handoff ? '' : options[0]?.name || '';
+        el('car').innerHTML = (handoff ? '<option value="">Choose a car</option>' : '') + options.map((item) => `<option value="${escapeHtml(item.name)}">${escapeHtml(item.name)}</option>`).join('');
         el('car').value = state.car;
     }
 
@@ -330,6 +350,7 @@
     function sharePayload() {
         const result = calculate();
         if (!result.schedule.length) throw new Error('Complete the race, lap, fuel and capacity inputs first.');
+        if (!result.car) throw new Error('Choose a car first.');
         return {
             event: state.event, sim: state.sim, car: state.car, class: result.car?.class || '', track: state.track,
             race_date: state.raceDate, start_time: state.startTime, race_mins: state.raceMins, lap_secs: state.lapSecs,

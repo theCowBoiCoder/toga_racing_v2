@@ -4,9 +4,14 @@ use App\Http\Controllers\DiscordAuthController;
 use App\Http\Controllers\DiscordInteractionController;
 use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\GalleryController;
+use App\Http\Controllers\ManageLineUpController;
+use App\Http\Controllers\ManageRaceEventController;
+use App\Http\Controllers\ParticipationController;
 use App\Http\Controllers\RaceResultController;
 use App\Http\Controllers\StintPlanController;
+use App\Http\Controllers\TeamEventController;
 use App\Services\InstagramFeed;
+use App\Services\TeamEvents\TeamAccess;
 use Illuminate\Support\Facades\Route;
 
 $drivers = fn () => collect([
@@ -28,10 +33,49 @@ $articles = fn () => collect([
 Route::get('/', fn (InstagramFeed $instagram) => view('site', ['page' => 'home', 'drivers' => $drivers(), 'articles' => $articles(), 'instagramPosts' => $instagram->posts()]))->name('home');
 Route::get('/join', fn () => view('site', ['page' => 'join']))->name('join');
 Route::post('/join', [EnquiryController::class, 'driver'])->middleware('throttle:5,10')->name('join.submit');
-Route::post('/discord/interactions', DiscordInteractionController::class)->middleware('throttle:60,1')->name('discord.interactions');
+Route::post('/discord/interactions', DiscordInteractionController::class)->middleware('throttle:600,1')->name('discord.interactions');
 Route::get('/auth/discord', [DiscordAuthController::class, 'redirect'])->middleware('throttle:20,1')->name('discord.login');
 Route::get('/auth/discord/callback', [DiscordAuthController::class, 'callback'])->middleware('throttle:20,1')->name('discord.callback');
 Route::post('/auth/discord/logout', [DiscordAuthController::class, 'logout'])->name('discord.logout');
+Route::get('/team/sign-in', fn (TeamAccess $access) => $access->isConfigured() ? view('team.sign-in') : abort(404))->name('team.sign-in');
+Route::middleware('team:member')->prefix('team')->name('team.')->controller(TeamEventController::class)->group(function () {
+    Route::get('/events', 'index')->name('events');
+    Route::get('/events/{event}', 'show')->name('events.show');
+    Route::post('/events/{event}', 'respond')->middleware('throttle:20,1')->name('events.respond');
+    Route::post('/events/{event}/place', 'answerPlace')->middleware('throttle:20,1')->name('events.place');
+});
+Route::middleware(['team:manager', 'throttle:60,1'])->prefix('team/manage')->name('team.manage.')->controller(ParticipationController::class)->group(function () {
+    Route::get('/participation', 'index')->name('participation');
+    Route::get('/participation/export', 'export')->name('participation.export');
+    Route::put('/{event}/attendance', 'attendance')->name('attendance');
+});
+Route::middleware('team:manager')->prefix('team/manage')->name('team.manage.')->controller(ManageRaceEventController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/create', 'create')->name('create');
+    Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+    Route::get('/{event}', 'show')->name('show');
+    Route::get('/{event}/edit', 'edit')->name('edit');
+    Route::put('/{event}', 'update')->middleware('throttle:20,1')->name('update');
+    Route::middleware('throttle:20,1')->group(function () {
+        Route::post('/{event}/publish', 'publish')->name('publish');
+        Route::post('/{event}/publish/posted', 'confirmPosted')->name('publish.posted');
+        Route::post('/{event}/publish/not-posted', 'confirmNotPosted')->name('publish.not-posted');
+        Route::post('/{event}/close', 'close')->name('close');
+        Route::post('/{event}/cancel', 'cancel')->name('cancel');
+        Route::post('/{event}/duplicate', 'duplicate')->name('duplicate');
+        Route::post('/{event}/sync', 'sync')->name('sync');
+        Route::post('/{event}/remind', 'remind')->name('remind');
+    });
+});
+Route::middleware(['team:manager', 'throttle:60,1'])->prefix('team/manage/{event}')->name('team.manage.')->controller(ManageLineUpController::class)->group(function () {
+    Route::post('/confirm', 'confirm')->name('confirm');
+    Route::post('/entries', 'addEntry')->name('entries.store');
+    Route::delete('/entries/{entry}', 'removeEntry')->whereNumber('entry')->name('entries.destroy');
+    Route::get('/entries/{entry}/stint-plan', 'showStintPlan')->whereNumber('entry')->name('stint-plan');
+    Route::post('/entries/{entry}/stint-plan', 'startStintPlan')->whereNumber('entry');
+    Route::put('/line-up', 'save')->name('line-up');
+    Route::post('/thread', 'startThread')->name('thread');
+});
 Route::get('/results', [RaceResultController::class, 'index'])->name('results');
 Route::post('/results', [RaceResultController::class, 'store'])->middleware('throttle:5,10')->name('results.submit');
 Route::delete('/results/{raceResult}', [RaceResultController::class, 'destroy'])->middleware('throttle:20,1')->name('results.destroy');

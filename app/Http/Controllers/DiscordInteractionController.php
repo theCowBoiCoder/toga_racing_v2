@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\AcceptDriverApplication;
 use App\Models\DriverApplication;
 use App\Models\RaceResult;
+use App\Services\TeamEvents\TeamInteractions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -16,6 +17,8 @@ class DiscordInteractionController extends Controller
 
     private const MANAGE_GUILD = 0x20;
 
+    public function __construct(private readonly TeamInteractions $teamInteractions) {}
+
     public function __invoke(Request $request): JsonResponse
     {
         if (! $this->hasValidSignature($request)) {
@@ -25,6 +28,10 @@ class DiscordInteractionController extends Controller
         $payload = $request->json()->all();
         if (($payload['type'] ?? null) === 1) {
             return response()->json(['type' => 1]);
+        }
+
+        if ($this->teamInteractions->handles($payload)) {
+            return $this->teamInteractions->handle($payload, (int) $request->header('X-Signature-Timestamp'));
         }
 
         if (($payload['type'] ?? null) !== 3) {
