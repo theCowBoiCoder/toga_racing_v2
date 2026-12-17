@@ -61,9 +61,9 @@ class DriverPagesTest extends TeamEventsTestCase
         $step = fn (string $id, array $data = [], array $extra = []) => $this->press(self::DRIVER, $id, $data, $extra)->json('data.content');
 
         $this->assertStringContainsString('Choose a date below', $step("race:mine:{$key}", [], ['message' => ['id' => '5000']]));
-        $this->assertStringContainsString('Press **Available** or **Maybe**', $step("race:show:{$key}", ['values' => [(string) $slot->id]]));
-        $this->assertStringContainsString('Now pick every class', $step("race:set:{$key}:{$slot->id}:available"));
-        $this->assertStringNotContainsString('👉', $step("race:classes:{$key}:{$slot->id}", ['values' => [(string) $this->event->classes->first()->id]]));
+        $this->assertStringContainsString('Tap every class you can drive, or just', $step("race:show:{$key}", ['values' => [(string) $slot->id]]));
+        $this->assertStringContainsString('Now tap every class', $step("race:set:{$key}:{$slot->id}:available"));
+        $this->assertStringNotContainsString('👉', $step("race:class:{$key}:{$slot->id}:{$this->event->classes->first()->id}:on"));
         $this->assertStringNotContainsString('👉', $step("race:set:{$key}:{$slot->id}:unavailable"));
     }
 

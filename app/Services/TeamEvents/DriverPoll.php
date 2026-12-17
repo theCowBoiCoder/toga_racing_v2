@@ -4,6 +4,7 @@ namespace App\Services\TeamEvents;
 
 use App\Enums\Availability;
 use App\Models\RaceEvent;
+use App\Models\RaceEventResponse;
 use App\Models\RaceEventSlot;
 use App\Services\Discord\InteractionReply;
 use Illuminate\Http\JsonResponse;
@@ -11,16 +12,18 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The private panel a driver uses in Discord to answer a poll. Controls carry
- * "race:{action}:{event}:{poll version}[:{slot}[:{status}]]".
+ * "race:{action}:{event}:{poll version}[:{slot}[:{status}]]", or for a class
+ * "race:class:{event}:{poll version}:{slot}:{class}:{on|off}".
  *
  * Actions on the shared poll message: slot, mine, answer. Actions inside the
- * driver's own panel: show, set, classes.
+ * driver's own panel: show, set, class. "classes" is the menu in replies sent
+ * before classes had buttons.
  */
 class DriverPoll
 {
     private const ON_POLL_MESSAGE = ['slot', 'mine', 'answer'];
 
-    private const IN_PANEL = ['show', 'set', 'classes'];
+    private const IN_PANEL = ['show', 'set', 'class', 'classes'];
 
     public function __construct(private readonly Responses $responses) {}
 
@@ -32,7 +35,7 @@ class DriverPoll
     /** @param list<string> $arguments everything after "race:{action}:" */
     public function handle(string $action, array $arguments, array $payload, TeamMember $member): JsonResponse
     {
-        [$eventId, $version, $slotId, $status] = $arguments + [0, 0, null, null];
+        [$eventId, $version, $slotId, $status, $wanted] = $arguments + [0, 0, null, null, null];
         $values = array_map(strval(...), (array) data_get($payload, 'data.values', []));
         $event = RaceEvent::with('slots', 'classes')->find((int) $eventId);
 
@@ -49,6 +52,9 @@ class DriverPoll
 
             $notice = match ($action) {
                 'answer', 'set' => $this->save($event, $slot, $member, Availability::tryFrom((string) $status) ?? $this->refuse('Choose Available, Maybe or Unavailable.'), null, $payload),
+                'class' => $this->saved($this->responses->chooseClass(
+                    $event->id, $slot->id, $member->actor(), (int) $status, $wanted === 'on', $event->poll_version, self::snowflakeTime((string) $payload['id']),
+                ), $payload),
                 'classes' => $this->save($event, $slot, $member, null, array_map(intval(...), $values), $payload),
                 default => null,
             };
@@ -87,10 +93,14 @@ class DriverPoll
 
     private function save(RaceEvent $event, RaceEventSlot $slot, TeamMember $member, ?Availability $status, ?array $classIds, array $payload): string
     {
-        $actedAt = self::snowflakeTime((string) $payload['id']);
-        $response = $this->responses->record($event->id, $slot->id, $member->actor(), $status, $classIds, $event->poll_version, $actedAt);
+        return $this->saved($this->responses->record(
+            $event->id, $slot->id, $member->actor(), $status, $classIds, $event->poll_version, self::snowflakeTime((string) $payload['id']),
+        ), $payload);
+    }
 
-        return $response->acted_at_ms > $actedAt ? 'A newer response was already saved.' : 'Saved.';
+    private function saved(RaceEventResponse $response, array $payload): string
+    {
+        return $response->acted_at_ms > self::snowflakeTime((string) $payload['id']) ? 'A newer response was already saved.' : 'Saved.';
     }
 
     private function overview(RaceEvent $event, TeamMember $member): string
@@ -108,15 +118,14 @@ class DriverPoll
         return '**'.PollMessage::text($event->name, 180)."**\n".$lines->implode("\n");
     }
 
-    /** The class menu only appears after an answer, so say so. */
     private function nextStep(RaceEvent $event, TeamMember $member, ?RaceEventSlot $slot): string
     {
         $slot ??= $event->slots->count() === 1 ? $event->slots->first() : null;
         $response = $slot ? $this->ownResponses($event, $member)->get($slot->id) : null;
         $step = match (true) {
             $slot === null => 'Choose a date below.',
-            $response === null => 'Press **Available** or **Maybe** below. A menu to pick your classes then appears.',
-            $response->status !== Availability::Unavailable && $response->classes->isEmpty() => 'Now pick every class you can drive from the menu below.',
+            $response === null => 'Tap every class you can drive, or just **Available**, **Maybe** or **Unavailable**. Each tap saves.',
+            $response->status !== Availability::Unavailable && $response->classes->isEmpty() => 'Now tap every class you can drive. Each tap saves, and tapping again removes it.',
             default => null,
         };
 
@@ -140,21 +149,19 @@ class DriverPoll
                 'custom_id' => "race:set:{$key}:{$slot->id}:{$status->value}",
             ], Availability::cases());
 
-            if ($response && $response->status !== Availability::Unavailable) {
-                $chosen = $response->classes->modelKeys();
-                $rows[] = [[
-                    'type' => 3,
-                    'custom_id' => "race:classes:{$key}:{$slot->id}",
-                    'placeholder' => 'Pick every class you can drive (optional)',
-                    'min_values' => 0,
-                    'max_values' => $event->classes->count(),
-                    'options' => $event->classes->map(fn ($class) => [
-                        'label' => $class->name,
-                        'value' => (string) $class->id,
-                        'default' => in_array($class->id, $chosen, true),
-                    ])->values()->all(),
-                ]];
-            }
+            // Buttons, because Discord only sends a menu's choices once it closes. Five fit in a row.
+            $chosen = $response?->classes->modelKeys() ?? [];
+            $buttons = $event->classes->map(function ($class) use ($chosen, $key, $slot) {
+                $isChosen = in_array($class->id, $chosen, true);
+
+                return [
+                    'type' => 2,
+                    'style' => $isChosen ? 3 : 2,
+                    'label' => ($isChosen ? '✓ ' : '').$class->name,
+                    'custom_id' => "race:class:{$key}:{$slot->id}:{$class->id}:".($isChosen ? 'off' : 'on'),
+                ];
+            });
+            array_push($rows, ...$buttons->chunk(5)->map(fn ($row) => $row->values()->all())->values()->all());
         }
 
         return array_map(fn (array $components) => ['type' => 1, 'components' => $components], $rows);

@@ -27,7 +27,7 @@ class DiscordResponseTest extends TeamEventsTestCase
         $opened = $this->press(self::DRIVER, $this->control('slot'), ['values' => [(string) $first->id]], self::POLL);
         $opened->assertJsonPath('type', 4)->assertJsonPath('data.flags', 64);
         $this->assertStringContainsString('No response yet', $opened->json('data.content'));
-        $this->assertCount(2, $opened->json('data.components'), 'Classes are only offered once the driver says they can race.');
+        $this->assertCount(3, $opened->json('data.components'));
 
         $saved = $this->press(self::DRIVER, $this->control('set', $first->id, 'available'));
         $saved->assertJsonPath('type', 7);
@@ -36,10 +36,15 @@ class DiscordResponseTest extends TeamEventsTestCase
         $this->assertCount(3, $saved->json('data.components'));
 
         $this->travel(1)->seconds();
-        $classes = $this->event->classes->modelKeys();
-        $chosen = $this->press(self::DRIVER, $this->control('classes', $first->id), ['values' => array_map(strval(...), $classes)]);
+        [$gt3, $lmp2] = $this->event->classes->modelKeys();
+        $this->press(self::DRIVER, $this->control('class', $first->id, $gt3, 'on'));
+        $chosen = $this->press(self::DRIVER, $this->control('class', $first->id, $lmp2, 'on'));
         $this->assertStringContainsString('✅ Available · GT3, LMP2', $chosen->json('data.content'));
-        $this->assertTrue($chosen->json('data.components.2.components.0.options.0.default'));
+        $this->assertSame(['✓ GT3', '✓ LMP2'], $chosen->json('data.components.2.components.*.label'));
+
+        $removed = $this->press(self::DRIVER, $chosen->json('data.components.2.components.0.custom_id'));
+        $this->assertStringContainsString('✅ Available · LMP2', $removed->json('data.content'));
+        $this->assertSame(['GT3', '✓ LMP2'], $removed->json('data.components.2.components.*.label'));
 
         $this->press(self::DRIVER, $this->control('set', $second->id, 'unavailable'));
         $this->assertSame(
@@ -57,13 +62,44 @@ class DiscordResponseTest extends TeamEventsTestCase
 
         $reply->assertJsonPath('type', 4)->assertJsonPath('data.flags', 64);
         $this->assertSame(Availability::Maybe, $slot->responses()->sole()->status);
+        $this->press(self::DRIVER, $this->control('class', $slot->id, $this->event->classes->first()->id, 'on'));
+        $this->assertSame(Availability::Maybe, $slot->responses()->sole()->status, 'Picking a class keeps a Maybe.');
         $this->assertCount(2, $reply->json('data.components'));
     }
 
-    public function test_choosing_a_class_never_counts_as_an_answer(): void
+    public function test_tapping_a_class_answers_available(): void
     {
         $slot = $this->event->slots->first();
-        $this->assertRefused($this->press(self::DRIVER, $this->control('classes', $slot->id), ['values' => [(string) $this->event->classes->first()->id]]), 'Available or Maybe first');
+        [$gt3, $lmp2] = $this->event->classes->modelKeys();
+        $this->assertRefused($this->press(self::DRIVER, $this->control('class', $slot->id, $gt3, 'off')), 'Available or Maybe first');
+
+        $this->assertStringContainsString('✅ Available · GT3', $this->press(self::DRIVER, $this->control('class', $slot->id, $gt3, 'on'))->json('data.content'));
+        $this->press(self::DRIVER, $this->control('class', $slot->id, $gt3, 'on'));
+        $this->assertCount(1, $slot->responses()->sole()->classes, 'The same tap twice changes nothing.');
+
+        $this->press(self::DRIVER, $this->control('set', $slot->id, 'unavailable'));
+        $this->press(self::DRIVER, $this->control('class', $slot->id, $lmp2, 'on'));
+        $this->assertSame([Availability::Available, [$lmp2]], [$slot->responses()->sole()->status, $slot->responses()->sole()->classes->modelKeys()]);
+    }
+
+    public function test_the_most_classes_allowed_still_fit_in_one_reply(): void
+    {
+        foreach (range(3, 10) as $number) {
+            $this->event->classes()->create(['name' => str_repeat('C', 58).$number]);
+        }
+        $rows = $this->press(self::DRIVER, $this->control('set', $this->event->slots->first()->id, 'available'))->json('data.components');
+        $this->assertLessThanOrEqual(5, count($rows));
+        $this->assertSame([1, 3, 5, 5], array_map(fn (array $row) => count($row['components']), $rows));
+        $this->assertLessThanOrEqual(80, max(array_map(mb_strlen(...), array_column($rows[3]['components'], 'label'))));
+        $this->assertLessThanOrEqual(100, max(array_map(strlen(...), array_column($rows[3]['components'], 'custom_id'))));
+    }
+
+    public function test_the_menu_in_older_replies_still_saves(): void
+    {
+        $slot = $this->event->slots->first();
+        $this->press(self::DRIVER, $this->control('set', $slot->id, 'available'));
+        $this->press(self::DRIVER, $this->control('classes', $slot->id), ['values' => array_map(strval(...), $this->event->classes->modelKeys())]);
+        $this->assertCount(2, $slot->responses()->sole()->classes);
     }
 
     public function test_responses_are_refused_for_the_wrong_person_place_or_time(): void
@@ -94,7 +130,7 @@ class DiscordResponseTest extends TeamEventsTestCase
         $slot = $this->event->slots->first();
         $this->press(self::DRIVER, $this->control('set', $slot->id, 'available'));
         $foreign = RaceEvent::factory()->create()->classes->first();
-        $reply = $this->press(self::DRIVER, $this->control('classes', $slot->id), ['values' => [(string) $foreign->id]]);
+        $reply = $this->press(self::DRIVER, $this->control('class', $slot->id, $foreign->id, 'on'));
 
         $this->assertStringContainsString('belong to this event', $reply->json('data.content'));
         $this->assertCount(0, $slot->responses()->sole()->classes);
