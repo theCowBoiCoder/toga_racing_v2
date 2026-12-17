@@ -1,4 +1,6 @@
 .team-page { color-scheme: dark; }
+/* The main theme colours options for a light menu; these menus are dark. */
+.team-page .enquiry-form select option { background: #100e0e; color: #ededed; }
 .team-page .header nav form { margin: 0; }
 .team-sign-out button {
     background: none;
