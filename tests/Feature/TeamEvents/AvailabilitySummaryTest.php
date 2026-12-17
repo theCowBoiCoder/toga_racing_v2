@@ -8,6 +8,7 @@ use App\Models\RaceEvent;
 use App\Services\Discord\DiscordApiException;
 use App\Services\TeamEvents\Actor;
 use App\Services\TeamEvents\AvailabilitySummary;
+use App\Services\TeamEvents\PollMessage;
 use App\Services\TeamEvents\PollSync;
 use App\Services\TeamEvents\Responses;
 use App\Services\TeamEvents\TeamRoster;
@@ -58,16 +59,53 @@ class AvailabilitySummaryTest extends TeamEventsTestCase
         $this->assertStringContainsString('team list could not be loaded', $advice);
     }
 
-    public function test_a_vote_updates_the_message_with_totals_but_no_names(): void
+    public function test_a_vote_updates_the_message_with_names_and_totals(): void
     {
-        $this->answer('2000', $this->event->slots->first()->id, Availability::Available, [$this->event->classes->first()->id]);
+        $slot = $this->event->slots->first();
+        $this->answer('2001', $slot->id, Availability::Unavailable);
+        $this->answer('2000', $slot->id, Availability::Available, $this->event->classes->modelKeys());
 
-        $edit = $this->discordCalls('PATCH', self::MESSAGE)[0];
-        $this->assertStringContainsString('✅ 1 · 🤔 0 · ❌ 0', $edit['embeds'][0]['fields'][0]['value']);
-        $this->assertStringContainsString('GT3 1 · LMP2 0', $edit['embeds'][0]['fields'][0]['value']);
-        $this->assertStringNotContainsString('Member', json_encode($edit->data()));
+        $edit = $this->discordCalls('PATCH', self::MESSAGE)[1];
+        $this->assertStringEndsWith("\n✅ 1 · Member 2000 (GT3, LMP2)\n🤔 0\n❌ 1 · Member 2001\nGT3 1 · LMP2 1", $edit['embeds'][0]['fields'][0]['value']);
+        $this->assertStringEndsWith("\n✅ 0\n🤔 0\n❌ 0\nGT3 0 · LMP2 0", $edit['embeds'][0]['fields'][1]['value']);
         $this->assertArrayNotHasKey('content', $edit->data());
         $this->assertSame($this->event->fresh()->content_version, $this->event->fresh()->synced_version);
+    }
+
+    public function test_names_stay_on_the_message_once_a_date_is_confirmed(): void
+    {
+        [$first, $second] = $this->event->slots;
+        $this->answer('2000', $first->id, Availability::Available);
+        $this->answer('2001', $second->id, Availability::Available);
+        $this->event->refresh()->update(['status' => 'closed', 'confirmed_slot_id' => $second->id]);
+
+        $fields = app(PollMessage::class)->embed($this->event, AvailabilitySummary::for($this->event))['fields'];
+        $this->assertSame(['Confirmed date', 'Who said they could race'], array_column(array_slice($fields, 0, 2), 'name'));
+        $this->assertStringStartsWith('✅ 1 · Member 2001', $fields[1]['value']);
+        $this->assertStringNotContainsString('Member 2000', json_encode($fields));
+    }
+
+    public function test_a_very_busy_poll_still_fits_in_one_discord_message(): void
+    {
+        $this->event->update(['name' => str_repeat('N', 180), 'track' => str_repeat('T', 160)]);
+        foreach (range(3, 10) as $number) {
+            $this->event->slots()->create(['starts_at' => now()->addDays(10 + $number)]);
+            $this->event->classes()->create(['name' => str_repeat('C', 55).$number]);
+        }
+        $this->event->refresh();
+        foreach ($this->event->slots as $slot) {
+            foreach (range(1, 30) as $number) {
+                $slot->responses()->create([
+                    'race_event_id' => $this->event->id, 'discord_user_id' => (string) (5000 + $number), 'discord_name' => "[Driver] *{$number}* ".str_repeat('x', 80),
+                    'status' => Availability::cases()[$number % 3], 'acted_at_ms' => 1,
+                ]);
+            }
+        }
+
+        $embed = app(PollMessage::class)->embed($this->event, AvailabilitySummary::for($this->event));
+        $this->assertLessThanOrEqual(1024, max(array_map(fn (array $field) => mb_strlen($field['value']), $embed['fields'])));
+        $this->assertLessThanOrEqual(6000, mb_strlen($embed['title'].$embed['description'].$embed['footer']['text']) + array_sum(array_map(fn (array $field) => mb_strlen($field['name'].$field['value']), $embed['fields'])));
+        $this->assertMatchesRegularExpression('/✅ 10 .*\+\d+ more/u', $embed['fields'][0]['value']);
     }
 
     public function test_quick_votes_share_one_queued_update(): void

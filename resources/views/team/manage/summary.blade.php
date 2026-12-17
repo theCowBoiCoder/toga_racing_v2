@@ -19,7 +19,7 @@
         <div class="team-columns">
             @foreach(Availability::cases() as $status)
                 <div>
-                    <h3>{{ $status->label() }} ({{ $item->count($status) }})</h3>
+                    <h3>{{ $status->emoji() }} {{ $status->label() }} ({{ $item->count($status) }})</h3>
                     <ul>@forelse($item->with($status) as $response)<li>{{ $response->discord_name }}@if($response->classes->isNotEmpty()) <small>{{ $response->classes->pluck('name')->implode(', ') }}</small>@endif</li>@empty<li class="team-muted">None</li>@endforelse</ul>
                 </div>
             @endforeach

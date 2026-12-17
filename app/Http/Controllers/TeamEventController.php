@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Availability;
 use App\Enums\RaceEventStatus;
 use App\Models\RaceEvent;
+use App\Services\TeamEvents\AvailabilitySummary;
 use App\Services\TeamEvents\LineUps;
 use App\Services\TeamEvents\Responses;
 use App\Services\TeamEvents\TeamMember;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/** A driver's own view of team events. Never shows who else has answered. */
+/** A driver's view of team events: their own answers, and who else can race. */
 class TeamEventController extends Controller
 {
     public function index(Request $request): View
@@ -47,6 +48,7 @@ class TeamEventController extends Controller
             // Only people in the line-up see it here. Managers use the management page.
             'lineUp' => $selection ? $lineUp : collect(),
             'event' => $event->load('slots', 'classes'),
+            'summary' => AvailabilitySummary::for($event),
             'canRespond' => $member->canRespondTo($event),
             'answers' => $event->responses()->valid()->with('classes')->where('discord_user_id', $member->discordId)->get()->keyBy('race_event_slot_id'),
         ]);
@@ -65,6 +67,9 @@ class TeamEventController extends Controller
             'answers.*.classes' => ['sometimes', 'array', 'max:'.config('team_events.max_classes')],
             'answers.*.classes.*' => ['integer'],
         ]);
+        if (collect($data['answers'])->contains(fn (array $answer) => blank($answer['status'] ?? null) && filled($answer['classes'] ?? null))) {
+            return back()->withInput()->withErrors(['answers' => 'Choose Available or Maybe for each date where you picked a class.']);
+        }
         $answers = array_filter($data['answers'], fn (array $answer) => filled($answer['status'] ?? null));
         if ($answers === []) {
             return back()->withErrors(['answers' => 'Choose an answer for at least one date.']);

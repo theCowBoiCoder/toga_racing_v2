@@ -11,7 +11,7 @@
     <h2 id="preview-heading">Discord preview</h2>
     <div class="team-embed">
         <strong>{{ $render($embed['title']) }}</strong>
-        <p>{{ $render($embed['description']) }}</p>
+        <p>{!! nl2br(e($render($embed['description']))) !!}</p>
         <dl>@foreach($embed['fields'] as $field)<div><dt>{{ $field['name'] }}</dt><dd>{!! nl2br(e($render($field['value']))) !!}</dd></div>@endforeach</dl>
         <small>{{ $embed['footer']['text'] }}</small>
     </div>
