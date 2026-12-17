@@ -14,7 +14,7 @@ class PollMessage
     /** @return array<string, mixed> */
     public function embed(RaceEvent $event): array
     {
-        $details = [$this->text($event->simulator), $event->raceTypeLabel(), $this->text($event->track, 160)];
+        $details = [self::text($event->simulator), $event->raceTypeLabel(), self::text($event->track, 160)];
         if ($event->duration_minutes) {
             $details[] = self::duration($event->duration_minutes);
         }
@@ -23,7 +23,7 @@ class PollMessage
             'name' => $event->slots->count() > 1 ? 'Option '.($index + 1) : 'Date and time',
             'value' => $this->when($slot->starts_at),
         ])->all();
-        $fields[] = ['name' => 'Classes', 'value' => $this->text($event->classes->pluck('name')->implode(', '), 1000), 'inline' => true];
+        $fields[] = ['name' => 'Classes', 'value' => self::text($event->classes->pluck('name')->implode(', '), 1000), 'inline' => true];
         if ($event->required_drivers) {
             $fields[] = ['name' => 'Drivers needed', 'value' => (string) $event->required_drivers, 'inline' => true];
         }
@@ -32,7 +32,7 @@ class PollMessage
         }
 
         return [
-            'title' => '🏁 '.$this->text($event->name, 180),
+            'title' => '🏁 '.self::text($event->name, 180),
             'description' => implode(' · ', $details),
             'color' => self::COLOR,
             'fields' => $fields,
@@ -120,7 +120,7 @@ class PollMessage
     }
 
     /** User text is shown literally: no markdown, links or mentions. */
-    private function text(string $value, int $limit = 250): string
+    public static function text(string $value, int $limit = 250): string
     {
         $escaped = preg_replace(['/([\\\\*_~`|>\[\]#])/', '/@/'], ['\\\\$1', "@\u{200B}"], trim($value));
 

@@ -2,6 +2,8 @@
 
 namespace App\Services\TeamEvents;
 
+use App\Models\RaceEvent;
+
 /** A person in the team's Discord server, with the roles they hold right now. */
 final readonly class TeamMember
 {
@@ -16,6 +18,12 @@ final readonly class TeamMember
     public function isDriver(): bool
     {
         return $this->hasAny(config('team_events.driver_roles'));
+    }
+
+    public function canRespondTo(RaceEvent $event): bool
+    {
+        return $this->isDriver()
+            && ($event->audience_role_id === null || in_array($event->audience_role_id, $this->roles, true));
     }
 
     public function actor(): Actor

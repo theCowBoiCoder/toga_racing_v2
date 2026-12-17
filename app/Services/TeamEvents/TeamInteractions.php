@@ -17,7 +17,10 @@ class TeamInteractions
 
     private const COMPONENT = 3;
 
-    public function __construct(private readonly TeamAccess $access) {}
+    public function __construct(
+        private readonly TeamAccess $access,
+        private readonly DriverPoll $driverPoll,
+    ) {}
 
     public function handles(array $payload): bool
     {
@@ -45,7 +48,11 @@ class TeamInteractions
 
     private function dispatch(array $payload, TeamMember $member): JsonResponse
     {
-        return InteractionReply::privately('That control is no longer available.');
+        [, $action, $arguments] = array_pad(explode(':', (string) data_get($payload, 'data.custom_id'), 3), 3, '');
+
+        return $this->driverPoll->handles($action)
+            ? $this->driverPoll->handle($action, explode(':', $arguments), $payload, $member)
+            : InteractionReply::privately('That control is no longer available.');
     }
 
     /** Each interaction is acted on once, however many times it is delivered. */

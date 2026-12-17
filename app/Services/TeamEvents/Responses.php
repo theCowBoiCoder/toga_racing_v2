@@ -11,6 +11,7 @@ use Illuminate\Validation\ValidationException;
 class Responses
 {
     /**
+     * @param  Availability|null  $status  null changes only the classes of an existing answer
      * @param  list<int>|null  $classIds  null keeps the preferences already saved
      * @param  int  $pollVersion  the version of the poll the driver was looking at
      * @param  int|null  $actedAtMs  when the driver acted; an older action never replaces a newer one
@@ -19,7 +20,7 @@ class Responses
         int $eventId,
         int $slotId,
         Actor $driver,
-        Availability $status,
+        ?Availability $status,
         ?array $classIds,
         int $pollVersion,
         ?int $actedAtMs = null,
@@ -52,6 +53,12 @@ class Responses
             $response = $slot->responses()->where('discord_user_id', $driver->discordId)->first();
             if ($response && $response->acted_at_ms > $actedAtMs) {
                 return $response;
+            }
+            if ($status === null) {
+                if (! $response || $response->invalidated_at || $response->status === Availability::Unavailable) {
+                    $this->refuse('Choose Available or Maybe first, then pick your classes.');
+                }
+                $status = $response->status;
             }
             $response ??= $slot->responses()->make(['race_event_id' => $event->id, 'discord_user_id' => $driver->discordId]);
 
