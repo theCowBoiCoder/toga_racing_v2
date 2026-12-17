@@ -26,6 +26,7 @@ final readonly class RaceEventData
      */
     public static function fromInput(array $input): self
     {
+        $input = [...$input, ...self::setBySimulator($input['simulator'] ?? null)];
         $input['classes'] = collect((array) ($input['classes'] ?? []))
             ->map(fn ($name) => is_string($name) ? trim($name) : $name)->filter()->values()->all();
         $input['slots'] = collect((array) ($input['slots'] ?? []))
@@ -113,6 +114,21 @@ final readonly class RaceEventData
                 'at' => $local($slot->starts_at), 'occurrence' => $occurrence($slot->starts_at),
             ])->all(),
         ];
+    }
+
+    /**
+     * The channel and driver role labelled with the simulator's name, which managers then cannot
+     * change. Empty for a simulator without its own.
+     *
+     * @return array<string, string>
+     */
+    public static function setBySimulator(mixed $simulator): array
+    {
+        $find = fn (string $list) => is_string($simulator) && $simulator !== ''
+            ? collect(config("team_events.{$list}"))->first(fn (array $item) => strcasecmp($item['label'], $simulator) === 0)['id'] ?? null
+            : null;
+
+        return array_filter(['discord_channel_id' => $find('channels'), 'audience_role_id' => $find('driver_roles')]);
     }
 
     /** @return array<string, list<mixed>> */
