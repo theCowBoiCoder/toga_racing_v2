@@ -131,7 +131,7 @@
     </section>
 </main>
 
-<footer><div><span class="footer-logo">TOGA RACING</span><p>Precision in Every Turn</p></div><div><a href="{{ route('home') }}">Home</a><a href="{{ route('gallery') }}">Gallery</a><a href="{{ route('join') }}">Join us</a></div><small>© {{ date('Y') }} Toga Racing. All rights reserved.</small></footer>
+<footer><div><span class="footer-logo">TOGA RACING</span><p>Precision in Every Turn</p></div><div><a href="{{ route('home') }}">Home</a><a href="{{ route('gallery') }}">Gallery</a><a href="{{ route('join') }}">Join us</a>@include('team.footer-link')</div><small>© {{ date('Y') }} Toga Racing. All rights reserved.</small></footer>
 <script src="{{ asset('js/stint-planner.js') }}?v={{ filemtime(public_path('js/stint-planner.js')) }}" defer></script>
 </body>
 </html>

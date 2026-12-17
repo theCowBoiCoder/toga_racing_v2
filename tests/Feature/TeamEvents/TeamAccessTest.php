@@ -124,4 +124,17 @@ class TeamAccessTest extends TeamEventsTestCase
         $this->assertStringContainsString('Only TOGA Racing team members', $response->assertOk()->json('data.content'));
         $this->assertDatabaseCount('discord_interaction_receipts', 0);
     }
+
+    public function test_the_website_footer_links_to_the_team_pages_only_when_they_are_on(): void
+    {
+        foreach (['home', 'stint-planner'] as $page) {
+            $this->get(route($page))->assertOk()->assertSee('Team login')->assertSee(route('team.events'));
+        }
+        $this->get(route('team.events'))->assertRedirect(route('team.sign-in'));
+
+        config()->set('team_events.enabled', false);
+        foreach (['home', 'stint-planner'] as $page) {
+            $this->get(route($page))->assertOk()->assertDontSee('Team login');
+        }
+    }
 }

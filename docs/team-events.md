@@ -95,6 +95,10 @@ The participation page keeps three facts apart: what a driver answered, whether 
 
 Only managers can see or export it. The CSV leaves out Discord IDs and override reasons, and each export is logged.
 
+## Signing in
+
+Drivers and managers sign in with Discord at `/team/sign-in`, or from **Team login** in the website footer. The link is hidden while team events are switched off or not fully set up.
+
 ## Who sees names
 
 The poll in Discord and the event page list who answered Available, Maybe or Unavailable for each date, with the classes they picked. Anyone who can see the poll's channel can read those names. Long lists in Discord end with "+3 more"; the event page always shows everyone.
