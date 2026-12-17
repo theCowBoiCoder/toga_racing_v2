@@ -5,7 +5,9 @@ namespace App\Services\TeamEvents;
 use App\Enums\Availability;
 use App\Enums\RaceEventStatus;
 use App\Models\RaceEvent;
+use App\Models\RaceEventResponse;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 
 /** Renders an event as the Discord message drivers see, including who has answered what. */
 class PollMessage
@@ -130,60 +132,77 @@ class PollMessage
         return $minutes % 60 === 0 ? ($minutes / 60).'h race' : ($minutes > 60 ? intdiv($minutes, 60).'h '.($minutes % 60).'m race' : "{$minutes} minute race");
     }
 
-    /** Adds names and class totals to each date, sharing out the space Discord allows. */
+    /** Adds who has answered. One date gets a section for each answer; several dates get a line for each. */
     private function withAnswers(array $embed, RaceEvent $event, AvailabilitySummary $summary): array
     {
-        $first = 0;
-        $slots = $event->slots->values();
-        if ($event->confirmedSlot) {
-            // Availability is not the line-up, so it is labelled as what drivers said.
-            array_splice($embed['fields'], 1, 0, [['name' => 'Who said they could race', 'value' => '']]);
-            $first = 1;
-            $slots = $slots->where('id', $event->confirmed_slot_id)->values();
+        $slots = $event->confirmedSlot ? $event->slots->where('id', $event->confirmed_slot_id)->values() : $event->slots->values();
+        if ($slots->count() !== 1) {
+            return $this->withAnswerLines($embed, $event, $summary);
         }
 
-        $classes = $slots->map(fn ($slot) => $this->classTotals($event, $summary->slots[$slot->id]));
-        $used = mb_strlen($embed['title'].$embed['description'].$embed['footer']['text'].$classes->implode(''))
-            + collect($embed['fields'])->sum(fn (array $field) => mb_strlen($field['name'].$field['value']));
-        $space = min(650, intdiv(self::EMBED_LIMIT - $used, max(1, $slots->count())));
-
-        foreach ($slots as $index => $slot) {
-            $field = &$embed['fields'][$first + $index];
-            $field['value'] = trim("{$field['value']}\n{$this->names($summary->slots[$slot->id], $space)}\n{$classes[$index]}");
-            unset($field);
+        $slot = $summary->slots[$slots->first()->id];
+        foreach ($embed['fields'] as &$field) {
+            if ($field['name'] === 'Classes' && $slot->responses->isNotEmpty()) {
+                $field['value'] = mb_substr($this->classTotals($event, $slot), 0, 1000);
+            }
+        }
+        unset($field);
+        foreach (Availability::cases() as $status) {
+            $embed['fields'][] = [
+                'name' => "{$status->emoji()} {$status->label()} ({$slot->count($status)})",
+                'value' => $this->names($slot->with($status), $status === Availability::Available ? 950 : 600, "\n", ' · %s') ?: '–',
+                'inline' => $status !== Availability::Available,
+            ];
         }
 
         return $embed;
     }
 
-    /** For example "✅ 3 · Alex (GT3), Sam +1 more", one line for each answer. */
-    private function names(SlotSummary $slot, int $space): string
+    /** Shares out the space Discord allows between the dates. Expects the dates to be the first fields. */
+    private function withAnswerLines(array $embed, RaceEvent $event, AvailabilitySummary $summary): array
     {
-        $space -= 36;
+        $slots = $event->slots->values()->map(fn ($slot) => $summary->slots[$slot->id]);
+        $classes = $slots->map(fn (SlotSummary $slot) => $slot->responses->isEmpty() ? 'No answers yet' : mb_substr($this->classTotals($event, $slot), 0, 240));
+        $used = mb_strlen($embed['title'].$embed['description'].$embed['footer']['text'].$classes->implode(''))
+            + collect($embed['fields'])->sum(fn (array $field) => mb_strlen($field['name'].$field['value']));
+        $each = min(650, intdiv(self::EMBED_LIMIT - $used, max(1, $slots->count())));
 
-        return implode("\n", array_map(function (Availability $status) use ($slot, &$space) {
-            $responses = $slot->with($status);
-            $line = $status->emoji().' '.$responses->count();
-            foreach ($responses as $index => $response) {
-                $name = ($index ? ', ' : ' · ').self::text($response->discord_name, 40)
-                    .($response->classes->isEmpty() ? '' : ' ('.self::text($response->classes->pluck('name')->implode(', '), 60).')');
-                if (mb_strlen($name) > $space) {
-                    $space = 0;
-
-                    return $line.' +'.($responses->count() - $index).' more';
+        foreach ($slots as $index => $slot) {
+            $space = $each - 48;
+            $lines = [];
+            foreach (Availability::cases() as $status) {
+                if ($count = $slot->count($status)) {
+                    $names = $this->names($slot->with($status), $space, ', ', ' (%s)');
+                    $space = max(0, $space - mb_strlen($names));
+                    $lines[] = "{$status->emoji()} **{$count}** · {$names}";
                 }
-                $space -= mb_strlen($name);
-                $line .= $name;
             }
+            $embed['fields'][$index]['value'] .= "\n".implode("\n", [...$lines, $classes[$index]]);
+        }
 
-            return $line;
-        }, Availability::cases()));
+        return $embed;
+    }
+
+    /** @param Collection<int, RaceEventResponse> $responses */
+    private function names(Collection $responses, int $space, string $separator, string $classes): string
+    {
+        $text = '';
+        foreach ($responses->values() as $index => $response) {
+            $name = ($index ? $separator : '').self::text($response->discord_name, 40)
+                .($response->classes->isEmpty() ? '' : sprintf($classes, self::text($response->classes->pluck('name')->implode(', '), 60)));
+            if (mb_strlen($text.$name) > $space) {
+                return $text.($index ? $separator : '').'+'.($responses->count() - $index).' more';
+            }
+            $text .= $name;
+        }
+
+        return $text;
     }
 
     private function classTotals(RaceEvent $event, SlotSummary $slot): string
     {
-        return mb_substr($event->classes->map(fn ($class) => self::text($class->name, 60).' '
-            .($slot->classCount($class->id, Availability::Available) + $slot->classCount($class->id, Availability::Maybe)))->implode(' · '), 0, 280);
+        return $event->classes->map(fn ($class) => self::text($class->name, 60).': '
+            .($slot->classCount($class->id, Availability::Available) + $slot->classCount($class->id, Availability::Maybe)))->implode(' · ');
     }
 
     /** Discord shows each reader these timestamps in their own timezone. */
