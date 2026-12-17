@@ -734,6 +734,7 @@ body { background: var(--black); }
 }
 
 footer { border-top: 3px solid #EDEDED; }
+footer > div:nth-child(2) { flex-wrap: wrap; }
 
 .results-hero .button {
     margin-top: 22px;
