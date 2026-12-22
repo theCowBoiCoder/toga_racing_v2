@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Jobs\AcceptDriverApplication;
 use App\Models\DriverApplication;
 use App\Models\RaceResult;
+use App\Services\Discord\RacingBot;
 use App\Services\TeamEvents\TeamInteractions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -17,9 +19,12 @@ class DiscordInteractionController extends Controller
 
     private const MANAGE_GUILD = 0x20;
 
-    public function __construct(private readonly TeamInteractions $teamInteractions) {}
+    public function __construct(
+        private readonly TeamInteractions $teamInteractions,
+        private readonly RacingBot $racingBot,
+    ) {}
 
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request): JsonResponse|Response
     {
         if (! $this->hasValidSignature($request)) {
             return response()->json(['message' => 'Invalid request signature.'], 401);
@@ -32,6 +37,12 @@ class DiscordInteractionController extends Controller
 
         if ($this->teamInteractions->handles($payload)) {
             return $this->teamInteractions->handle($payload, (int) $request->header('X-Signature-Timestamp'));
+        }
+
+        if ($this->racingBot->handles($payload)) {
+            return $this->racingBot->forward($request)
+                ? response()->noContent(202)
+                : $this->ephemeral('The racing bot is not responding. Please try again in a few minutes.');
         }
 
         if (($payload['type'] ?? null) !== 3) {

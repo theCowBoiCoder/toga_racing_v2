@@ -24,6 +24,7 @@ return [
         'driver_channel' => env('DISCORD_DRIVER_CHANNEL_ID', '1527599269392023633'),
         'race_results_channel' => env('DISCORD_RACE_RESULTS_CHANNEL_ID', '1538240961375633559'),
         'stint_channel' => env('DISCORD_STINT_CHANNEL_ID'),
+        'racing_bot_url' => env('RACING_BOT_INTERACTIONS_URL'),
     ],
 
     'stint_planner' => [
