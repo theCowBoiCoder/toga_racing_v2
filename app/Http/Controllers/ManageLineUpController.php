@@ -8,6 +8,7 @@ use App\Services\TeamEvents\Actor;
 use App\Services\TeamEvents\EventThreads;
 use App\Services\TeamEvents\LineUps;
 use App\Services\TeamEvents\StintHandoff;
+use App\Services\TeamEvents\TeamChannels;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,7 +22,7 @@ class ManageLineUpController extends Controller
     {
         $this->lineUps->confirm($event, $request->validate(['slot_id' => ['required', 'integer']])['slot_id'], $this->actor($request));
 
-        return $this->done($event, 'Date confirmed. Add the cars you are entering, then choose the drivers.');
+        return $this->done($event, 'Date confirmed. Now create your teams from the drivers who can race.');
     }
 
     public function addEntry(Request $request, RaceEvent $event): RedirectResponse
@@ -29,18 +30,25 @@ class ManageLineUpController extends Controller
         $data = $request->validate([
             'entry_name' => ['required', 'string', 'max:80'],
             'entry_class_id' => ['required', 'integer'],
-            'entry_car' => ['nullable', 'string', 'max:120'],
-        ]);
-        $this->lineUps->addEntry($event, $data['entry_name'], (int) $data['entry_class_id'], $data['entry_car'] ?? null, $this->actor($request));
+            'entry_number' => ['required', 'string', 'regex:/^\d{1,3}$/D'],
+            'entry_car' => ['required', 'string', 'max:120'],
+            'entry_drivers' => ['nullable', 'array', 'max:100'],
+            'entry_drivers.*' => ['string', 'max:32'],
+            'entry_channel' => ['nullable', 'boolean'],
+            'line_up_version' => ['required', 'integer'],
+        ], ['entry_number.regex' => 'The team number must be 1 to 3 digits.'], ['entry_name' => 'team name', 'entry_number' => 'team number', 'entry_class_id' => 'class', 'entry_car' => 'car']);
+        $withChannel = (bool) ($data['entry_channel'] ?? false);
+        $count = $this->lineUps->createTeam($event, $data['entry_name'], $data['entry_number'], (int) $data['entry_class_id'], $data['entry_car'],
+            array_values($data['entry_drivers'] ?? []), (int) $data['line_up_version'], $withChannel, $this->actor($request));
 
-        return $this->done($event, 'Car added.');
+        return $this->done($event, 'Team created.'.($count ? " Telling {$count} ".str('driver')->plural($count).' privately.' : '').($withChannel ? ' Its Discord channel is being created.' : ''));
     }
 
     public function removeEntry(Request $request, RaceEvent $event, int $entry): RedirectResponse
     {
-        $this->lineUps->removeEntry($event, $entry, $this->actor($request));
+        $removed = $this->lineUps->removeEntry($event, $entry, $this->actor($request));
 
-        return $this->done($event, 'Car removed.');
+        return $this->done($event, 'Team removed.'.($removed->channel_id ? ' Its channel is still in Discord. Delete it there if you no longer need it.' : ''));
     }
 
     public function save(Request $request, RaceEvent $event): RedirectResponse
@@ -62,6 +70,13 @@ class ManageLineUpController extends Controller
         $threads->request($event, $this->actor($request));
 
         return $this->done($event, 'Updating the discussion thread.');
+    }
+
+    public function startChannel(Request $request, RaceEvent $event, int $entry, TeamChannels $channels): RedirectResponse
+    {
+        $channels->request($event, $entry, $this->actor($request));
+
+        return $this->done($event, 'Updating the team channel.');
     }
 
     public function startStintPlan(Request $request, RaceEvent $event, int $entry, StintHandoff $handoff): RedirectResponse

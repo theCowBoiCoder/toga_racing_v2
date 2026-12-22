@@ -16,7 +16,7 @@ class MigrationTest extends TestCase
         StintPlan::create(['token' => fake()->uuid(), 'plan' => ['event' => 'Keep me']]);
         $before = Schema::getColumnListing('stint_plans');
 
-        $this->artisan('migrate:rollback', ['--step' => count(glob(database_path('migrations/2026_12_17_*')))])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => count(glob(database_path('migrations/2026_12_*')))])->assertSuccessful();
         foreach (Schema::getTableListing(schemaQualified: false) as $table) {
             $this->assertDoesNotMatchRegularExpression('/^race_event|interaction_receipts/', $table);
         }
