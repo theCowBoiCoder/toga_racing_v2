@@ -80,6 +80,7 @@ Route::middleware(['team:manager', 'throttle:60,1'])->prefix('team/manage/{event
     Route::delete('/entries/{entry}', 'removeEntry')->whereNumber('entry')->name('entries.destroy');
     Route::get('/entries/{entry}/stint-plan', 'showStintPlan')->whereNumber('entry')->name('stint-plan');
     Route::post('/entries/{entry}/stint-plan', 'startStintPlan')->whereNumber('entry');
+    Route::post('/entries/{entry}/channel', 'startChannel')->whereNumber('entry')->name('entries.channel');
     Route::put('/line-up', 'save')->name('line-up');
     Route::post('/thread', 'startThread')->name('thread');
 });

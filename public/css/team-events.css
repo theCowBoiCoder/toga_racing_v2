@@ -129,6 +129,22 @@
 .team-choice input:checked + span { background: #ededed; color: #100e0e; }
 .team-choice input:checked + span::before { content: "✓"; margin-right: 8px; }
 .team-choice input:focus-visible + span { outline: 3px solid #ededed; outline-offset: 3px; }
+.team-ticks .team-choice span { font-size: 15px; gap: 12px; letter-spacing: normal; text-transform: none; }
+.team-ticks .team-choice span::before,
+.team-ticks .team-choice input:checked + span::before {
+    border: 2px solid currentcolor;
+    border-radius: 3px;
+    content: "";
+    flex: none;
+    font-size: 15px;
+    height: 20px;
+    line-height: 16px;
+    margin: 0;
+    text-align: center;
+    width: 20px;
+}
+.team-ticks .team-choice input:checked + span::before { content: "✓"; }
+.team-names span { display: block; }
 .team-hidden { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 .team-entry { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; max-width: 620px; }
 .team-entry form { margin: 0; }

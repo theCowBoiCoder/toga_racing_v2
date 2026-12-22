@@ -47,6 +47,7 @@ Each change also updates the choices in `/race-event`, through the queue. The pa
 | `TEAM_EVENTS_REMIND_PARTIAL` | Also remind drivers who answered only some dates. Default `true`. |
 | `TEAM_EVENTS_THREADS_ENABLED` | Lets managers open a private thread for a confirmed line-up. Default `false`. |
 | `DISCORD_EVENT_THREAD_CHANNEL_ID` | Channel for those threads. Defaults to the channel the poll was posted in. |
+| `TEAM_EVENTS_TEAM_CHANNELS_ENABLED` | Lets managers create a private text channel for each team. Default `false`. |
 | `TEAM_EVENTS_RETENTION_DAYS` | Permanently deletes an event and everything recorded about it this many days after its last date. `0` keeps everything. |
 | `TEAM_EVENTS_QUEUE_CONNECTION` | Queue connection for Discord work. Default `database`. |
 
@@ -59,8 +60,9 @@ Run `php artisan config:cache` after changing settings if configuration is cache
 1. In the Developer Portal, turn on the bot's **Server Members Intent**. Without it, managers cannot see who has not answered and reminders are not sent.
 2. Give the bot View Channel, Send Messages and Embed Links in each poll channel. To notify drivers when a poll is posted, make the driver roles mentionable or give the bot permission to mention all roles.
 3. For discussion threads, also give it Create Private Threads, Send Messages in Threads and Manage Threads. Drivers need View Channel on that channel.
-4. Keep the existing Interactions Endpoint URL (`/discord/interactions`) and OAuth redirect URL. Neither changes.
-5. Run `php artisan race-events:register-command`. It is safe to repeat, and needs repeating when roles or channels change in `.env`. Changes on the simulators page are sent automatically. Add `--show` to see what would be sent.
+4. For team channels, also give it Manage Channels, Manage Roles and Read Message History, and let it view the simulators' categories.
+5. Keep the existing Interactions Endpoint URL (`/discord/interactions`) and OAuth redirect URL. Neither changes.
+6. Run `php artisan race-events:register-command`. It is safe to repeat, and needs repeating when roles or channels change in `.env`. Changes on the simulators page are sent automatically. Add `--show` to see what would be sent.
 
 Anyone can see `/race-event` in Discord, but only managers can use it. To hide it, restrict it under Server Settings → Integrations.
 
@@ -89,6 +91,14 @@ The scheduler closes polls at their deadline, sends automatic reminders, catches
 
 Failures are also written to the application log with the event or notice ID.
 
+## Teams and their channels
+
+Once a date is confirmed, a manager creates each team on the event page: its name, number, class and car, and its drivers, picked from those who said they are available. Reserves, moves and anyone who is not available are handled in the full list below it.
+
+With team channels on, each team can have a private text channel. It is made in the same category as the simulator's channel, and named after the team's number, name and event. Only the bot, the event manager roles and that team's drivers and reserves can see it. Access follows the line-up until the race starts. People added by hand in Discord are left alone.
+
+Channels are never deleted automatically, even if the team is removed or the event is cancelled. Delete them in Discord. Discord allows 50 channels in a category.
+
 ## Participation records
 
 The participation page keeps three facts apart: what a driver answered, whether a manager selected them, and whether they raced. Attendance stays "Not recorded" until a manager enters it. Who could have answered is recorded when each poll closes, because roles change later.
@@ -109,7 +119,7 @@ Only managers see who has not answered. The line-up is shown only to managers an
 
 Set `TEAM_EVENTS_PUBLISHING_ENABLED=false` to stop all posting but keep the pages, or `TEAM_EVENTS_ENABLED=false` to switch the whole feature off. Saved data is kept and existing features are unaffected. Polls already in Discord stay visible, but their controls reply that they are unavailable.
 
-Prefer switching off to rolling back. Rolling back the `2026_12_17_*` migrations permanently deletes every event and answer, and the simulators page goes back to `.env`.
+Prefer switching off to rolling back. Rolling back the `2026_12_*` migrations permanently deletes every event and answer, and the simulators page goes back to `.env`.
 
 ## Pilot checklist
 

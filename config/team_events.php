@@ -38,6 +38,9 @@ return [
     'threads_enabled' => (bool) env('TEAM_EVENTS_THREADS_ENABLED', false),
     'thread_channel' => (string) env('DISCORD_EVENT_THREAD_CHANNEL_ID', ''),
 
+    // Optional private text channel per team, in the same category as its simulator's channel.
+    'team_channels_enabled' => (bool) env('TEAM_EVENTS_TEAM_CHANNELS_ENABLED', false),
+
     // Delete events and everything recorded about them this many days after their last date. 0 keeps them.
     'retention_days' => (int) env('TEAM_EVENTS_RETENTION_DAYS', 0),
 

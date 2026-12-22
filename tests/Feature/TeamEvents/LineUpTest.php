@@ -39,7 +39,7 @@ class LineUpTest extends TeamEventsTestCase
         $this->assertStringContainsString('Confirmed', $embed['title']);
         $this->assertSame('Confirmed date', $embed['fields'][0]['name']);
         $this->assertStringNotContainsString('Member', json_encode($embed));
-        $this->signedInAs(self::MANAGER)->get(route('team.manage.show', $event))->assertOk()->assertSee('No cars yet')->assertSee('Member 2002');
+        $this->signedInAs(self::MANAGER)->get(route('team.manage.show', $event))->assertOk()->assertSee('No teams yet')->assertSee('Member 2002');
     }
 
     public function test_a_manager_allocates_drivers_and_reserves_and_tells_only_those_who_changed(): void
@@ -132,7 +132,7 @@ class LineUpTest extends TeamEventsTestCase
         $this->confirm($this->event->slots->last()->id)->assertSessionHasNoErrors();
 
         $this->travelTo($this->event->slots->last()->starts_at);
-        $this->signedInAs(self::MANAGER)->post(route('team.manage.entries.store', $this->event), ['entry_name' => 'Late', 'entry_class_id' => $this->event->classes->first()->id])->assertSessionHasErrors('line_up');
+        $this->signedInAs(self::MANAGER)->post(route('team.manage.entries.store', $this->event), ['entry_name' => 'Late', 'entry_number' => '9', 'entry_car' => 'Any', 'line_up_version' => 3, 'entry_class_id' => $this->event->classes->first()->id])->assertSessionHasErrors('line_up');
     }
 
     public function test_cancelling_tells_selected_drivers_whatever_they_answered(): void

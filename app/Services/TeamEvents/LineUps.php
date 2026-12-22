@@ -5,8 +5,10 @@ namespace App\Services\TeamEvents;
 use App\Enums\Availability;
 use App\Enums\RaceEventStatus;
 use App\Models\RaceEvent;
+use App\Models\RaceEventEntry;
 use App\Models\RaceEventSelection;
 use App\Models\RaceEventSlot;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /** Confirms a date and decides who drives. Always a manager's explicit choice, never a result of the votes. */
@@ -17,6 +19,7 @@ class LineUps
         private readonly TeamRoster $roster,
         private readonly Notices $notices,
         private readonly PollSync $sync,
+        private readonly TeamChannels $channels,
     ) {}
 
     /** Confirming a date also ends the poll. */
@@ -46,9 +49,31 @@ class LineUps
         });
     }
 
-    public function addEntry(RaceEvent $event, string $name, int $classId, ?string $car, Actor $actor): void
+    /**
+     * Adds a car together with its drivers and, if wanted, its Discord channel. All of it happens or none of it does.
+     *
+     * @param  list<string>  $driverIds  Discord IDs of drivers who said they are available
+     * @return int how many drivers are being told
+     */
+    public function createTeam(RaceEvent $event, string $name, string $number, int $classId, ?string $car, array $driverIds, int $version, bool $withChannel, Actor $actor): int
     {
-        RaceEvent::withLock($event->id, function (RaceEvent $event) use ($name, $classId, $car, $actor) {
+        $eligible = $driverIds === [] ? null : $this->roster->eligibleFor($event, fresh: true);
+
+        return RaceEvent::withLock($event->id, function (RaceEvent $event) use ($name, $number, $classId, $car, $driverIds, $version, $withChannel, $actor, $eligible) {
+            $entry = $this->addEntry($event, $name, $classId, $car, $actor, $number);
+            $choices = array_fill_keys($driverIds, ['place' => RaceEventSelection::DRIVER.":{$entry->id}", 'reason' => null]);
+            $count = $choices === [] ? 0 : $this->apply($event, $choices, $version, $actor, $eligible);
+            if ($withChannel) {
+                $this->channels->request($event, $entry->id, $actor);
+            }
+
+            return $count;
+        });
+    }
+
+    public function addEntry(RaceEvent $event, string $name, int $classId, ?string $car, Actor $actor, ?string $number = null): RaceEventEntry
+    {
+        return RaceEvent::withLock($event->id, function (RaceEvent $event) use ($name, $classId, $car, $actor, $number) {
             $this->assertCanPlan($event);
             if ($event->classes()->whereKey($classId)->doesntExist()) {
                 $this->refuse('Choose a class from this event.');
@@ -56,14 +81,19 @@ class LineUps
             if ($event->entries()->where('name', $name)->exists()) {
                 $this->refuse('There is already a car with that name.');
             }
-            $event->entries()->create(['name' => $name, 'race_event_class_id' => $classId, 'car' => $car]);
-            $this->events->audit($event, 'car_added', $actor, ['car' => $name]);
+            if ($number !== null && $event->entries()->where('number', $number)->exists()) {
+                $this->refuse("Number {$number} is already used in this event.");
+            }
+            $entry = $event->entries()->create(['name' => $name, 'number' => $number, 'race_event_class_id' => $classId, 'car' => $car]);
+            $this->events->audit($event, 'car_added', $actor, ['car' => $entry->title()]);
+
+            return $entry;
         });
     }
 
-    public function removeEntry(RaceEvent $event, int $entryId, Actor $actor): void
+    public function removeEntry(RaceEvent $event, int $entryId, Actor $actor): RaceEventEntry
     {
-        RaceEvent::withLock($event->id, function (RaceEvent $event) use ($entryId, $actor) {
+        return RaceEvent::withLock($event->id, function (RaceEvent $event) use ($entryId, $actor) {
             $this->assertCanPlan($event);
             $entry = $event->entries()->findOrFail($entryId);
             if ($entry->selections()->active()->exists()) {
@@ -71,7 +101,9 @@ class LineUps
             }
             $entry->selections()->update(['race_event_entry_id' => null]);
             $entry->delete();
-            $this->events->audit($event, 'car_removed', $actor, ['car' => $entry->name]);
+            $this->events->audit($event, 'car_removed', $actor, ['car' => $entry->title()]);
+
+            return $entry;
         });
     }
 
@@ -86,6 +118,15 @@ class LineUps
     {
         $eligible = $this->roster->eligibleFor($event, fresh: true);
 
+        return $this->apply($event, $choices, $version, $actor, $eligible);
+    }
+
+    /**
+     * @param  array<string, array{place: string, reason: string|null}>  $choices
+     * @param  Collection<string, TeamMember>|null  $eligible  null when Discord could not say
+     */
+    private function apply(RaceEvent $event, array $choices, int $version, Actor $actor, ?Collection $eligible): int
+    {
         return RaceEvent::withLock($event->id, function (RaceEvent $event) use ($choices, $version, $actor, $eligible) {
             $slot = $this->assertCanPlan($event);
             if ($event->line_up_version !== $version) {
@@ -153,6 +194,7 @@ class LineUps
                 $event->update(['line_up_version' => $newVersion]);
                 $this->events->audit($event, 'line_up_changed', $actor, ['changes' => $changes]);
                 EventThreads::queue($event);
+                TeamChannels::queue($event);
             }
 
             return count($changes);
@@ -172,6 +214,7 @@ class LineUps
             if (! $accepts) {
                 $event->increment('line_up_version');
                 EventThreads::queue($event);
+                TeamChannels::queue($event);
                 $this->notices->queue($event, 'withdrawal', "v{$event->line_up_version}", $event->created_by_discord_id,
                     PollMessage::text($driver->name)." has withdrawn from {$this->title($event, $slot)}.", mayUseChannel: false);
             }

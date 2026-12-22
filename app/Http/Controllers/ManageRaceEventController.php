@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\RaceEvent;
+use App\Models\RaceEventEntry;
 use App\Services\TeamEvents\AvailabilitySummary;
 use App\Services\TeamEvents\Participation;
 use App\Services\TeamEvents\PollMessage;
@@ -57,6 +58,10 @@ class ManageRaceEventController extends Controller
             'names' => $eligible?->map(fn (TeamMember $member) => $member->name) ?? collect(),
             'embed' => $message->embed($event),
             'attendance' => ! $event->isCancelled() && $event->confirmedSlot?->hasStarted() ? $participation->rows($event) : null,
+            // Cars this team has entered in the same simulator before, offered as suggestions.
+            'knownCars' => $event->confirmedSlot ? RaceEventEntry::whereNotNull('car')
+                ->whereHas('event', fn ($events) => $events->where('simulator', $event->simulator))
+                ->distinct()->orderBy('car')->limit(100)->pluck('car') : collect(),
             'stintObstacle' => $stints->obstacle($event),
             'summary' => $event->isDraft() ? null : AvailabilitySummary::for($event, $eligible),
         ]);
